@@ -1,0 +1,88 @@
+---
+import type { Post } from '../lib/interfaces.ts'
+import { getPostLink, getWorkImageSrc } from '../lib/blog-helpers.ts'
+import Pagination from './Pagination.astro'
+
+interface Props {
+  posts: Post[]
+  currentPage: number
+  numberOfPages: number
+}
+
+const { posts, currentPage, numberOfPages } = Astro.props
+---
+
+<section aria-labelledby="works-title">
+  <h1 id="works-title">Works</h1>
+  <div class="works-grid">
+    {posts.map((post, index) => {
+      const src = getWorkImageSrc(post.FeaturedImage)
+      return (
+        <a href={getPostLink(post.Slug)} aria-label={post.Title}>
+          {src ? (
+            <img src={src} alt="" loading={index < 3 ? 'eager' : 'lazy'} decoding="async" />
+          ) : (
+            <span>View work</span>
+          )}
+        </a>
+      )
+    })}
+  </div>
+  {numberOfPages > 1 && (
+    <nav aria-label="Works pages">
+      <Pagination tag="Works" currentPage={currentPage} numberOfPages={numberOfPages} />
+    </nav>
+  )}
+</section>
+
+<style>
+  h1 {
+    margin-block-end: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .works-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(1.25rem, 4vw, 3rem);
+  }
+
+  a {
+    display: block;
+  }
+
+  a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  span {
+    display: grid;
+    min-height: 8rem;
+    place-items: center;
+    border: 1px solid #e9e9e9;
+  }
+
+  nav {
+    margin-block: clamp(1.5rem, 5vw, 4rem) 1rem;
+  }
+
+  nav :global(.pagination) {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  @media (max-width: 960px) {
+    .works-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 640px) {
+    .works-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

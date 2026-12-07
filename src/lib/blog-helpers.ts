@@ -1,6 +1,7 @@
 import { BASE_PATH, REQUEST_TIMEOUT_MS } from '../server-constants'
 import type {
   Block,
+  FileObject,
   Heading1,
   Heading2,
   Heading3,
@@ -12,6 +13,18 @@ import { pathJoin } from './utils'
 export const filePath = (url: URL): string => {
   const [dir, filename] = url.pathname.split('/').slice(-2)
   return pathJoin(BASE_PATH, `/notion/${dir}/${filename}`)
+}
+
+export const getWorkImageSrc = (image: FileObject | null): string => {
+  if (!image?.Url) return ''
+
+  try {
+    const url = new URL(image.Url)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return ''
+    return import.meta.env.DEV ? url.href : filePath(url)
+  } catch {
+    return ''
+  }
 }
 
 export const extractTargetBlocks = (

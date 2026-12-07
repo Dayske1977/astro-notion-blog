@@ -1,0 +1,165 @@
+---
+import type { Block, Post } from '../lib/interfaces.ts'
+import { getPostLink, getTagLink, getWorkImageSrc } from '../lib/blog-helpers.ts'
+import PostBody from './PostBody.astro'
+
+interface Props {
+  post: Post
+  blocks: Block[]
+  hasBodyImages: boolean
+  previous?: Post
+  next?: Post
+}
+
+const { post, blocks, hasBodyImages, previous, next } = Astro.props
+const worksHref = getTagLink('Works')
+const fallbackImage = hasBodyImages ? '' : getWorkImageSrc(post.FeaturedImage)
+const year = post.Date.slice(0, 4)
+---
+
+<article>
+  <a class="back" href={worksHref}>← All works</a>
+  <div class="work-layout">
+    <header>
+      <h1>{post.Title}</h1>
+      {(year || post.Material || post.Dimensions) && (
+        <dl>
+          {year && <div><dt>Year</dt><dd>{year}</dd></div>}
+          {post.Material && <div><dt>Materials</dt><dd>{post.Material}</dd></div>}
+          {post.Dimensions && <div><dt>Dimensions</dt><dd>{post.Dimensions}</dd></div>}
+        </dl>
+      )}
+    </header>
+
+    <div class="work-body">
+      {fallbackImage && <img class="fallback-image" src={fallbackImage} alt={post.Title} />}
+      <PostBody blocks={blocks} />
+    </div>
+  </div>
+
+  {(previous || next) && (
+    <nav aria-label="More works">
+      {previous && (
+        <a href={getPostLink(previous.Slug)}>
+          <span>← Previous work</span>
+          {previous.Title}
+        </a>
+      )}
+      {next && (
+        <a class="next" href={getPostLink(next.Slug)}>
+          <span>Next work →</span>
+          {next.Title}
+        </a>
+      )}
+    </nav>
+  )}
+</article>
+
+<style>
+  .back,
+  nav a {
+    display: inline-block;
+    color: var(--fg);
+    padding-block: 0.65rem;
+  }
+
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  .work-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1.5rem, 5vw, 5rem);
+    margin-block: 1.5rem clamp(2rem, 5vw, 4rem);
+  }
+
+  header {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  h1 {
+    font-size: clamp(1.35rem, 2.2vw, 2rem);
+    line-height: 1.45;
+  }
+
+  dl {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1.25rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  dt {
+    color: var(--accents-1);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .work-body {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .work-body :global(.column-list) {
+    display: block;
+    margin-block: 0;
+  }
+
+  .work-body :global(.column-list > div) {
+    width: 100%;
+  }
+
+  .work-body :global(figure.image) {
+    margin: 0 auto clamp(1.25rem, 4vw, 3rem);
+  }
+
+  .fallback-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+  }
+
+  nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding-block: 1rem;
+    border-top: 1px solid #e9e9e9;
+  }
+
+  nav span {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--accents-1);
+  }
+
+  .next {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  @media (max-width: 760px) {
+    .work-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    header,
+    .work-body {
+      grid-area: auto;
+    }
+  }
+</style>

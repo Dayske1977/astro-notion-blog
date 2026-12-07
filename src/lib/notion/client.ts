@@ -989,6 +989,8 @@ function _buildPost(pageObject: responses.PageObject): Post {
         : '',
     FeaturedImage: featuredImage,
     Rank: prop.Rank.number ? prop.Rank.number : 0,
+    Material: prop['素材']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+    Dimensions: prop['サイズ']?.rich_text?.map((text) => text.plain_text).join('').trim(),
   }
 
   return post

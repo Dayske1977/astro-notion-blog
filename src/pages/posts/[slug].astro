@@ -13,7 +13,7 @@ import {
   extractTargetBlocks,
 } from '../../lib/blog-helpers.ts'
 import Layout from '../../layouts/Layout.astro'
-import PostDate from '../../components/PostDate.astro'
+import WorkDetail from '../../components/WorkDetail.astro'
 import PostTags from '../../components/PostTags.astro'
 import PostTitle from '../../components/PostTitle.astro'
 import PostBody from '../../components/PostBody.astro'
@@ -37,7 +37,8 @@ const [blocks, allPosts] = await Promise.all([
   getAllPosts(),
 ])
 
-const fileAtacchedBlocks = extractTargetBlocks('image', blocks)
+const imageBlocks = extractTargetBlocks('image', blocks)
+const fileAttachedBlocks = imageBlocks
   .concat(extractTargetBlocks('file', blocks))
   .filter((block) => {
     if (!block) {
@@ -49,7 +50,7 @@ const fileAtacchedBlocks = extractTargetBlocks('image', blocks)
 
 // Download files
 await Promise.all(
-  fileAtacchedBlocks
+  fileAttachedBlocks
     .map(async (block) => {
       const expiryTime = (block.Image || block.File).File.ExpiryTime
       if (Date.parse(expiryTime) > Date.now()) {
@@ -72,9 +73,13 @@ await Promise.all(
     .map((promise) => promise.then(downloadFile))
 )
 
-const currentPostIndex = allPosts.findIndex((post) => post.Slug === slug)
-const prevPost = allPosts[currentPostIndex + 1]
-const nextPost = allPosts[currentPostIndex - 1]
+const isWork = post.Tags.some((tag) => tag.name === 'Works')
+const relatedPosts = isWork
+  ? allPosts.filter((entry) => entry.Tags.some((tag) => tag.name === 'Works'))
+  : allPosts
+const currentPostIndex = relatedPosts.findIndex((entry) => entry.Slug === slug)
+const prevPost = relatedPosts[currentPostIndex + 1]
+const nextPost = relatedPosts[currentPostIndex - 1]
 
 let ogImage = ''
 if (post.FeaturedImage && post.FeaturedImage.Url) {
@@ -88,17 +93,28 @@ if (post.FeaturedImage && post.FeaturedImage.Url) {
   path={getPostLink(post.Slug)}
   ogImage={ogImage}
 >
-  <div slot="main" class={styles.main}>
-    <div class={styles.post}>
-      <!-- <PostDate post={post} /> -->
-      <PostTags post={post} />
-      <PostTitle post={post} enableLink={false} />
-      <PostBody blocks={blocks} />
-      <PostTags post={post} />
+  <div slot="main">
+    {isWork ? (
+      <WorkDetail
+        post={post}
+        blocks={blocks}
+        hasBodyImages={imageBlocks.some(({ Image }) => !!(Image?.File?.Url || Image?.External?.Url))}
+        previous={nextPost}
+        next={prevPost}
+      />
+    ) : (
+      <div class={styles.main}>
+        <div class={styles.post}>
+          <PostTags post={post} />
+          <PostTitle post={post} enableLink={false} />
+          <PostBody blocks={blocks} />
+          <PostTags post={post} />
 
-      <footer>
-        <PostRelativeLink prevPost={prevPost} nextPost={nextPost} />
-      </footer>
-    </div>
+          <footer>
+            <PostRelativeLink prevPost={prevPost} nextPost={nextPost} />
+          </footer>
+        </div>
+      </div>
+    )}
   </div>
 </Layout>

@@ -16,6 +16,8 @@ export interface Post {
   Excerpt: string
   FeaturedImage: FileObject | null
   Rank: number
+  Material?: string
+  Dimensions?: string
 }
 
 export interface Block {
