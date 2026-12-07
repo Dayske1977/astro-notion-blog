@@ -1,7 +1,8 @@
 ---
 import { INDEX_PAGE_ID } from '../server-constants.ts'
 import { getAllBlocksByBlockId, getPostsByTag } from '../lib/notion/client.ts'
-import { filePath, getTagLink } from '../lib/blog-helpers.ts'
+import { getPostLink, getTagLink, getWorkImageSrc } from '../lib/blog-helpers.ts'
+import WorkSequence from '../components/WorkSequence.astro'
 import FeaturedWorks from '../components/FeaturedWorks.astro'
 import Layout from '../layouts/Layout.astro'
 import NotionBlocks from '../components/NotionBlocks.astro'
@@ -11,32 +12,43 @@ const [blocks, works] = await Promise.all([
   getPostsByTag('Works', Infinity),
 ])
 
-const slides = []
-const imagePaths = new Set<string>()
-for (const work of works.sort((a, b) => b.Rank - a.Rank)) {
-  const image = work.FeaturedImage?.Url
-  if (!image) continue
+const photographs = works.flatMap((work) => {
+  const src = getWorkImageSrc(work.FeaturedImage)
+  return src ? [{ title: work.Title, src, href: getPostLink(work.Slug), rank: work.Rank }] : []
+})
 
-  let url: URL
-  try {
-    url = new URL(image)
-  } catch {
-    continue
-  }
-  if (!['http:', 'https:'].includes(url.protocol)) continue
+const slideSources = new Set<string>()
+const slides = [...photographs].sort((a, b) => b.rank - a.rank).filter(({ src }) => {
+  if (slideSources.has(src) || slideSources.size === 4) return false
+  slideSources.add(src)
+  return true
+})
 
-  const src = import.meta.env.DEV ? url.href : filePath(url)
-  if (imagePaths.has(src)) continue
-
-  imagePaths.add(src)
-  slides.push({ title: work.Title, src })
-  if (slides.length === 4) break
-}
+const sequence = photographs.filter(({ src }) => {
+  if (slideSources.has(src)) return false
+  slideSources.add(src)
+  return true
+}).slice(0, 3)
+const worksHref = getTagLink('Works')
 ---
 
 <Layout>
   <div slot="main">
-    <FeaturedWorks slides={slides} worksHref={getTagLink('Works')} />
+    <FeaturedWorks slides={slides} worksHref={worksHref} />
+    <WorkSequence photographs={sequence} />
     <NotionBlocks blocks={blocks} isRoot={true} />
+    {sequence.length > 0 && <a class="all-works" href={worksHref}>View all works →</a>}
   </div>
 </Layout>
+
+<style>
+  .all-works {
+    display: block;
+    width: fit-content;
+    margin: clamp(2rem, 5vw, 4rem) auto 0;
+    padding: 0.75rem 0;
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+</style>
