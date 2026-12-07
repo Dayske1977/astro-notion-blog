@@ -1,17 +1,15 @@
 ---
 import { PUBLIC_GA_TRACKING_ID, ENABLE_LIGHTBOX } from '../server-constants.ts'
 import { getDatabase } from '../lib/notion/client.ts'
-import { getNavLink, getStaticFilePath, filePath } from '../lib/blog-helpers.ts'
+import { getNavLink, getStaticFilePath } from '../lib/blog-helpers.ts'
 import '../styles/syntax-coloring.css'
 import GoogleAnalytics from '../components/GoogleAnalytics.astro'
-import SearchModal from '../components/SearchModal.astro'
-import SearchButton from '../components/SearchButton.astro'
 
 export interface Props {
-  title: string
-  description: string
-  path: string
-  ogImage: string
+  title?: string
+  description?: string
+  path?: string
+  ogImage?: string
 }
 
 const { title = '', description = '', path = '/', ogImage = '' } = Astro.props
@@ -26,35 +24,21 @@ const siteOGImage = new URL(
   Astro.site
 )
 
-let coverImageURL: string
-if (database.Cover) {
-  if (database.Cover.Type === 'external') {
-    coverImageURL = database.Cover.Url
-  } else if (database.Cover.Type === 'file') {
-    try {
-      coverImageURL = filePath(new URL(database.Cover.Url))
-    } catch {
-      console.log('Invalid DB cover image URL: ', database.Cover?.Url)
-    }
-  }
-}
-
-let customIconURL: string
-if (database.Icon && database.Icon.Type === 'file') {
-  try {
-    customIconURL = filePath(new URL(database.Icon.Url))
-  } catch {
-    console.log('Invalid DB custom icon URL: ', database.Icon?.Url)
-  }
-}
+const navigation = [
+  { label: 'Works', href: getNavLink('/posts/tag/Works') },
+  { label: 'CV', href: getNavLink('/posts/cv') },
+  { label: 'Exhibition', href: getNavLink('/posts/exhibition') },
+  { label: 'Contact', href: getNavLink('/posts/contact') },
+]
+const currentPath = Astro.url.pathname.replace(/\/$/, '')
 ---
 
 <!DOCTYPE html>
 <html lang="en" prefix="og: https://ogp.me/ns#">
   <head>
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="max-image-preview:large" />
-    <meta charset="UTF-8" />
     <meta name="generator" content={Astro.generator} />
     <title>{siteTitle}</title>
     <meta name="description" content={siteDescription} />
@@ -79,93 +63,48 @@ if (database.Icon && database.Icon.Type === 'file') {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png"><!-- 180×180 -->
     <link rel="manifest" href="/manifest.webmanifest">
     <link href="//netdna.bootstrapcdn.com/font-awesome/4.0.3/css/font-awesome.css" rel="stylesheet">
-    <script>
-      document.addEventListener("DOMContentLoaded", function() {
-    // トップページ（ルートURL）だけ適用
-    if (window.location.pathname === "/") {
-        let aside = document.querySelector("aside");
-        if (aside) {
-            aside.style.display = "none";
-        }
-    }
-});
-    </script>
   </head>
   <body>
     <GoogleAnalytics trackingId={PUBLIC_GA_TRACKING_ID} />
-    <div class="container">
-      <header>
-        {
-          coverImageURL && (
-            <div class="cover">
-              <img src={coverImageURL} alt="Site cover image" loading="lazy" />
-            </div>
-          )
-        }
+    <div class="site">
+      <header class="site-header">
+        <div class="frame header-inner">
+          <a class="wordmark" href={getNavLink('/')}>FUNAKI Daisuke</a>
+          <nav class="desktop-nav" aria-label="Main navigation">
+            {navigation.map(({ label, href }) => (
+              <a href={href} aria-current={currentPath === href ? 'page' : undefined}>
+                {label}
+              </a>
+            ))}
+          </nav>
+          <details class="mobile-menu">
+            <summary aria-label="Menu">
+              <span class="menu-icon" aria-hidden="true"></span>
+            </summary>
+            <nav aria-label="Main navigation">
+              {navigation.map(({ label, href }) => (
+                <a href={href} aria-current={currentPath === href ? 'page' : undefined}>
+                  {label}
+                </a>
+              ))}
+            </nav>
+          </details>
+        </div>
       </header>
 
-      <div>
-        <main>
-          <div class="content">
-            <header>
-              <h1>
-                <a href={getNavLink('/')}>
-                  {
-                    database.Icon && database.Icon.Type === 'emoji' ? (
-                      <>
-                        <span>{database.Icon.Emoji}</span>
-                        {database.Title}
-                      </>
-                    ) : database.Icon && database.Icon.Type === 'external' ? (
-                      <>
-                        <img src={database.Icon.Url} alt="Site icon image" />
-                        {database.Title}
-                      </>
-                    ) : database.Icon && database.Icon.Type === 'file' ? (
-                      <>
-                        <img
-                          src={customIconURL}
-                          class="custom-icon"
-                          alt="Site icon image"
-                        />
-                        {database.Title}
-                      </>
-                    ) : (
-                      database.Title
-                    )
-                  }
-                </a>
-              </h1>
-              <!-- <div class="description">
-                {database.Description}
-              </div> -->
-            </header>
+      <main class="frame page-content">
+        <slot name="main" />
+      </main>
 
-            <slot name="main" />
-
-            <footer>
-              <div>
-                <div style="margin-bottom: 10px;">
-                  <span style="background-color: white; height:34px; margin: 5px;"><a href="https://www.facebook.com/funaki.daisuke" target="_blank"><i class="fa fa-facebook-square fa-2x" style="color:#707070;"></i></a></span>
-                  <span style="background-color: white; height:34px; margin: 5px;"><a href="https://www.instagram.com/daisuke_funaki/" target="_blank"><i class="fa fa-instagram fa-2x" style="color:#707070;"></i></a></span>
-                </div>
-                <span>&copy;2008-2024 FUNAKI Daisuke=舩木大輔.<br />FUNAKI Daisuke ART works is Powered by&nbsp;</span>
-                <a href="https://github.com/otoyo/astro-notion-blog"
-                  >astro-notion-blog</a
-                >
-              </div>
-            </footer>
-          </div>
-        </main>
-
-        <aside>
-          <SearchButton />
-          <slot name="aside" />
-        </aside>
-      </div>
+      <footer class="frame site-footer">
+        <nav aria-label="Social media">
+          <a href="https://www.instagram.com/daisuke_funaki/">Instagram</a>
+          <a href="https://www.facebook.com/funaki.daisuke">Facebook</a>
+        </nav>
+        <small>&copy; 2008–2024 FUNAKI Daisuke / 舩木大輔</small>
+      </footer>
     </div>
 
-    <SearchModal />
     {
       ENABLE_LIGHTBOX && (
         <script src={getStaticFilePath('/scripts/fslightbox.js')} />
@@ -175,118 +114,142 @@ if (database.Icon && database.Icon.Type === 'file') {
 </html>
 
 <style>
-  .container {
+  .site {
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
   }
-  .container > div {
-    display: flex;
+
+  .frame {
+    width: 100%;
     max-width: 1280px;
-    margin: 0 auto;
+    margin-inline: auto;
+    padding-inline: clamp(1.125rem, 4vw, 3.5rem);
   }
+
+  .site-header {
+    border-bottom: 1px solid #e9e9e9;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+    min-height: 4rem;
+  }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: #222;
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: 0.035em;
+  }
+
+  .desktop-nav,
+  .site-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 clamp(1rem, 2.5vw, 2rem);
+  }
+
+  .site-header nav a,
+  .site-footer nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: inherit;
+    font-size: 0.875rem;
+  }
+
+  .site-header nav a[aria-current="page"],
+  .site-header a:hover,
+  .site-footer a:hover {
+    color: #222;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  .site-header :is(a, summary):focus-visible,
+  .site-footer a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .mobile-menu {
+    display: none;
+  }
+
+  .page-content {
+    flex: 1;
+    padding-block: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  .site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+    padding-block: 1rem 1.5rem;
+    border-top: 1px solid #e9e9e9;
+    color: #666;
+  }
+
   @media (max-width: 640px) {
-    .container > div {
+    .header-inner {
+      position: relative;
+      min-height: 3.5rem;
+    }
+
+    .desktop-nav {
+      display: none;
+    }
+
+    .mobile-menu {
       display: block;
     }
-  }
 
-  main {
-    flex: 1;
-    order: 2;
-    justify-content: space-between;
-  }
-  @media (max-width: 640px) {
-    main {
-      order: 1;
+    .mobile-menu summary {
+      display: grid;
+      width: 2.75rem;
+      height: 2.75rem;
+      place-items: center;
+      list-style: none;
+      cursor: pointer;
     }
-  }
 
-  aside {
-    order: 1;
-    width: 300px;
-    padding: 20px 20px;
-    background-color: #f4f4f4;
-  }
-  @media (max-width: 640px) {
-    aside {
-      order: 2;
-      width: 100%;
+    .mobile-menu summary::-webkit-details-marker {
+      display: none;
     }
-  }
 
-  div.cover {
-  }
-  div.cover img {
-    display: block;
-    width: 100%;
-    height: 20vh;
-    object-fit: cover;
-    object-position: center 60%;
-  }
-
-  div.content {
-    padding: 20px 40px;
-  }
-  @media (max-width: 640px) {
-    div.content {
-      padding: 0 18px;
+    .menu-icon {
+      position: relative;
+      width: 1.2rem;
+      height: 0.75rem;
+      border-block: 1px solid currentColor;
     }
-  }
 
-  main header {
-    padding: 20px 0 20px;
-  }
-  main header h1 {
-    font-weight: 700;
-    color: #333;
-  }
-  main header h1 a {
-    display: block;
-    color: inherit;
-  }
-  main header h1 a:hover {
-    color: inherit;
-  }
-  main header h1 a span,
-  main header h1 a img {
-    display: inline-block;
-    font-size: 1.1em;
-  }
-  main header h1 a span {
-    margin-right: 0.3em;
-    margin-left: -0.1rem;
-  }
-  main header h1 a img {
-    width: 1.2em;
-    height: 1.2em;
-    margin-right: 0.2em;
-    margin-left: -0.3rem;
-    vertical-align: sub;
-  }
-  main header h1 a img.custom-icon {
-    border-radius: var(--radius);
-  }
-
-  main header div.description {
-    padding: 0.3rem 0 0.6rem;
-    font-size: 0.95rem;
-  }
-
-  main footer {
-    margin: 30px 0 10px;
-    text-align: center;
-    font-size: 0.75rem;
-  }
-  @media (max-width: 640px) {
-    main footer {
-      margin: 0 auto 30px;
+    .menu-icon::before {
+      position: absolute;
+      inset: calc(50% - 0.5px) 0 auto;
+      content: '';
+      border-top: 1px solid currentColor;
     }
-  }
-  main footer span {
-    color: #777;
-  }
-  main footer a {
-    color: inherit;
-    text-decoration: underline;
+
+    .mobile-menu nav {
+      position: absolute;
+      z-index: 10;
+      inset: 100% 0 auto;
+      display: grid;
+      padding: 0.5rem 1.125rem 0.75rem;
+      background: var(--bg);
+      border-bottom: 1px solid #e9e9e9;
+    }
   }
 </style>
 
@@ -460,42 +423,4 @@ if (database.Icon && database.Icon.Type === 'file') {
     display: inline-block;
     min-height: 0.9rem;
   }
-  div.navorigin {
-      display: block;
-      width: 100%;
-      margin-top: 20px;
-    }
-    @media (min-width: 640px) {
-      div.navorigin {
-      display: none;
-    }
-  }
-  div.navaside {
-      display: block;
-      width: 100%;
-      margin-top: 20px;
-    }
-    @media (max-width: 640px) {
-      div.navaside {
-      display: none;
-    }
-  }
-  a.nava {
-    min-width: 0;
-    border-radius: 3px;
-    padding: 2px 6px;
-    line-height: 1.2;
-    color: rgb(50, 48, 44);
-    list-style-type: none;
-    margin-block-end: 1rem;
-    margin-left: 0.4rem;
-    color: #222;
-    font-weight: 400;
-    font-size: 0.9rem;
-    line-height: 1.8rem;
-    background: rgb(181 230 241) !important;
-    position: relative;
-    line-height: 1.2rem;
-    font-size: 0.9rem;
-    }
 </style>
