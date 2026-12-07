@@ -1,16 +1,11 @@
 ---
-import { INDEX_PAGE_ID } from '../server-constants.ts'
-import { getAllBlocksByBlockId, getPostsByTag } from '../lib/notion/client.ts'
+import { getPostsByTag } from '../lib/notion/client.ts'
 import { getPostLink, getTagLink, getWorkImageSrc } from '../lib/blog-helpers.ts'
 import WorkSequence from '../components/WorkSequence.astro'
 import FeaturedWorks from '../components/FeaturedWorks.astro'
 import Layout from '../layouts/Layout.astro'
-import NotionBlocks from '../components/NotionBlocks.astro'
 
-const [blocks, works] = await Promise.all([
-  getAllBlocksByBlockId(INDEX_PAGE_ID),
-  getPostsByTag('Works', Infinity),
-])
+const works = await getPostsByTag('Works', Infinity)
 
 const photographs = works.flatMap((work) => {
   const src = getWorkImageSrc(work.FeaturedImage)
@@ -36,7 +31,6 @@ const worksHref = getTagLink('Works')
   <div slot="main">
     <FeaturedWorks slides={slides} worksHref={worksHref} />
     <WorkSequence photographs={sequence} />
-    <NotionBlocks blocks={blocks} isRoot={true} />
     {sequence.length > 0 && <a class="all-works" href={worksHref}>View all works →</a>}
   </div>
 </Layout>
