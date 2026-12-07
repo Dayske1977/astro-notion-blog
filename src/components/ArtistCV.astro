@@ -1,0 +1,84 @@
+---
+import type { Block } from '../lib/interfaces.ts'
+import PostBody from './PostBody.astro'
+
+interface Props {
+  title: string
+  blocks: Block[]
+}
+
+const { title, blocks } = Astro.props
+---
+
+<article class="artist-cv">
+  <h1>{title}</h1>
+  <div class="cv-body">
+    <PostBody blocks={blocks} />
+  </div>
+</article>
+
+<style>
+  .artist-cv {
+    width: min(100%, 45rem);
+    margin-inline: auto;
+    padding-bottom: clamp(2rem, 5vw, 4rem);
+  }
+
+  h1 {
+    margin-block-end: clamp(1.5rem, 5vw, 3rem);
+  }
+
+  .cv-body :global(.post-body > a[id]) {
+    display: block;
+    width: fit-content;
+    margin-block: clamp(2rem, 5vw, 3.75rem) 1rem;
+  }
+
+  .cv-body :global(.post-body > a[id]:first-child) {
+    margin-top: 0;
+  }
+
+  .cv-body :global(.post-body > a[id] > :is(h2, h3, h4, h5)) {
+    margin: 0;
+    font-size: clamp(1.15rem, 2vw, 1.45rem);
+    line-height: 1.45;
+  }
+
+  .cv-body :global(p) {
+    margin-block: 0 1.05em;
+    min-height: 0;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  .cv-body :global(p:empty) {
+    display: none;
+  }
+
+  .cv-body :global(details) {
+    margin-block: 1.5rem 0;
+    padding: 0;
+    border-block: 1px solid #e9e9e9;
+  }
+
+  .cv-body :global(details > summary) {
+    padding: 0.8rem 0;
+    color: var(--fg);
+  }
+
+  .cv-body :global(details > summary :is(h2, h3, h4, h5)) {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .cv-body :global(details > summary:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .cv-body :global(details > div) {
+    margin-inline: 0;
+    padding-block: 0.35rem 0.75rem;
+  }
+</style>

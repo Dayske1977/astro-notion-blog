@@ -13,6 +13,7 @@ import {
   extractTargetBlocks,
 } from '../../lib/blog-helpers.ts'
 import Layout from '../../layouts/Layout.astro'
+import ArtistCV from '../../components/ArtistCV.astro'
 import WorkDetail from '../../components/WorkDetail.astro'
 import PostTags from '../../components/PostTags.astro'
 import PostTitle from '../../components/PostTitle.astro'
@@ -102,6 +103,8 @@ if (post.FeaturedImage && post.FeaturedImage.Url) {
         previous={nextPost}
         next={prevPost}
       />
+    ) : post.Slug === 'cv' ? (
+      <ArtistCV title={post.Title} blocks={blocks} />
     ) : (
       <div class={styles.main}>
         <div class={styles.post}>
