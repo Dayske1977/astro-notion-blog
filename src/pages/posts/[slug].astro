@@ -15,6 +15,7 @@ import {
 import Layout from '../../layouts/Layout.astro'
 import ArtistCV from '../../components/ArtistCV.astro'
 import ExhibitionPage from '../../components/ExhibitionPage.astro'
+import ContactPage from '../../components/ContactPage.astro'
 import WorkDetail from '../../components/WorkDetail.astro'
 import PostTags from '../../components/PostTags.astro'
 import PostTitle from '../../components/PostTitle.astro'
@@ -104,6 +105,8 @@ if (post.FeaturedImage && post.FeaturedImage.Url) {
         previous={nextPost}
         next={prevPost}
       />
+    ) : post.Slug === 'contact' ? (
+      <ContactPage title={post.Title} blocks={blocks} />
     ) : post.Slug === 'exhibition' ? (
       <ExhibitionPage title={post.Title} blocks={blocks} />
     ) : post.Slug === 'cv' ? (
