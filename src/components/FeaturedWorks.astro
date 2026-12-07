@@ -1,0 +1,205 @@
+---
+interface Props {
+  slides: { title: string; src: string }[]
+  worksHref: string
+}
+
+const { slides, worksHref } = Astro.props
+---
+
+{slides.length > 0 && (
+  <section class="featured-works" aria-label="Featured works" data-featured-works>
+    <div class="slides">
+      {slides.map(({ title, src }, index) => (
+        <figure data-slide class:list={{ current: index === 0 }} aria-hidden={index !== 0 ? 'true' : undefined}>
+          <img
+            src={src}
+            alt={title}
+            loading={index === 0 ? 'eager' : 'lazy'}
+            fetchpriority={index === 0 ? 'high' : undefined}
+          />
+          <figcaption aria-hidden="true">{title}</figcaption>
+        </figure>
+      ))}
+    </div>
+    <div class="actions">
+      <a href={worksHref}>View all works <span aria-hidden="true">→</span></a>
+      {slides.length > 1 && (
+        <div class="controls" role="group" aria-label="Slideshow controls" data-controls hidden>
+          <button type="button" aria-label="Previous work" data-previous>←</button>
+          <button type="button" data-toggle>Pause</button>
+          <button type="button" aria-label="Next work" data-next>→</button>
+        </div>
+      )}
+    </div>
+  </section>
+)}
+
+<script>
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+  for (const gallery of document.querySelectorAll<HTMLElement>('[data-featured-works]')) {
+    const controls = gallery.querySelector<HTMLElement>('[data-controls]')
+    const toggle = controls?.querySelector<HTMLButtonElement>('[data-toggle]')
+    if (!controls || !toggle) continue
+
+    const slides = Array.from(gallery.querySelectorAll<HTMLElement>('[data-slide]'))
+    let current = 0
+    let playing = !reducedMotion.matches
+    let changing = false
+    let timer: number | undefined
+
+    const schedule = () => {
+      window.clearTimeout(timer)
+      if (playing && !document.hidden && !changing) {
+        timer = window.setTimeout(() => void changeSlide(1), 6000)
+      }
+    }
+
+    async function changeSlide(direction: number) {
+      if (changing) return
+      changing = true
+      window.clearTimeout(timer)
+
+      try {
+        for (let step = 1; step < slides.length; step++) {
+          const nextIndex = (current + direction * step + slides.length) % slides.length
+          const next = slides[nextIndex]
+          const image = next.querySelector('img')
+          if (!image) continue
+
+          image.loading = 'eager'
+          try {
+            await image.decode()
+          } catch {
+            if (!image.naturalWidth) continue
+          }
+
+          const previous = slides[current]
+          next.classList.add('incoming')
+          next.removeAttribute('aria-hidden')
+          previous.setAttribute('aria-hidden', 'true')
+
+          if (!reducedMotion.matches && !document.hidden) {
+            await next.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 1600,
+              easing: 'ease-in-out',
+            }).finished
+          }
+
+          previous.classList.remove('current')
+          next.classList.replace('incoming', 'current')
+          current = nextIndex
+          break
+        }
+      } finally {
+        changing = false
+        schedule()
+      }
+    }
+
+    const setPlaying = (value: boolean) => {
+      playing = value
+      toggle.textContent = playing ? 'Pause' : 'Play'
+      schedule()
+    }
+
+    toggle.addEventListener('click', () => setPlaying(!playing))
+    controls.querySelector('[data-previous]')?.addEventListener('click', () => void changeSlide(-1))
+    controls.querySelector('[data-next]')?.addEventListener('click', () => void changeSlide(1))
+    reducedMotion.addEventListener('change', (event) => {
+      if (event.matches) setPlaying(false)
+    })
+    document.addEventListener('visibilitychange', schedule)
+    controls.hidden = false
+    setPlaying(playing)
+  }
+</script>
+
+<style>
+  .featured-works {
+    margin-block-end: clamp(2rem, 5vw, 4rem);
+  }
+
+  .slides {
+    position: relative;
+    block-size: min(62vw, 68svh, 42rem);
+  }
+
+  figure {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.65rem;
+    visibility: hidden;
+    background: var(--bg);
+  }
+
+  figure.current,
+  figure.incoming {
+    visibility: visible;
+  }
+
+  figure.incoming {
+    z-index: 1;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  figcaption {
+    color: var(--fg);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 0.25rem;
+  }
+
+  .actions a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    gap: 0.4rem;
+    color: var(--fg);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+
+  .actions a:hover,
+  button:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .controls:not([hidden]) {
+    display: flex;
+  }
+
+  button {
+    min-width: 2.75rem;
+    padding: 0 0.5rem;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  @media (max-width: 640px) {
+    .slides {
+      block-size: min(110vw, 68svh);
+    }
+  }
+</style>

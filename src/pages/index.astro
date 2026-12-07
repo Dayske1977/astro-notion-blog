@@ -1,14 +1,42 @@
 ---
 import { INDEX_PAGE_ID } from '../server-constants.ts'
-import { getAllBlocksByBlockId } from '../lib/notion/client.ts'
+import { getAllBlocksByBlockId, getPostsByTag } from '../lib/notion/client.ts'
+import { filePath, getTagLink } from '../lib/blog-helpers.ts'
+import FeaturedWorks from '../components/FeaturedWorks.astro'
 import Layout from '../layouts/Layout.astro'
 import NotionBlocks from '../components/NotionBlocks.astro'
 
-const blocks = await getAllBlocksByBlockId(INDEX_PAGE_ID)
+const [blocks, works] = await Promise.all([
+  getAllBlocksByBlockId(INDEX_PAGE_ID),
+  getPostsByTag('Works', Infinity),
+])
+
+const slides = []
+const imagePaths = new Set<string>()
+for (const work of works.sort((a, b) => b.Rank - a.Rank)) {
+  const image = work.FeaturedImage?.Url
+  if (!image) continue
+
+  let url: URL
+  try {
+    url = new URL(image)
+  } catch {
+    continue
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) continue
+
+  const src = import.meta.env.DEV ? url.href : filePath(url)
+  if (imagePaths.has(src)) continue
+
+  imagePaths.add(src)
+  slides.push({ title: work.Title, src })
+  if (slides.length === 4) break
+}
 ---
 
 <Layout>
   <div slot="main">
+    <FeaturedWorks slides={slides} worksHref={getTagLink('Works')} />
     <NotionBlocks blocks={blocks} isRoot={true} />
   </div>
 </Layout>
