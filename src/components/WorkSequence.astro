@@ -25,18 +25,30 @@ const { photographs } = Astro.props
         observer.unobserve(entry.target)
 
         const image = entry.target.querySelector('img')
-        if (!image || reducedMotion.matches || entry.target.matches(':focus-within')) continue
-
-        image.animate(
-          [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'translateY(0)' }],
-          { duration: 850, easing: 'ease-out' }
-        )
+        if (image) {
+          image.decode().catch(() => {}).finally(() => {
+            entry.target.classList.remove('awaiting-reveal')
+          })
+        } else {
+          entry.target.classList.remove('awaiting-reveal')
+        }
       }
     }, { threshold: 0.15 })
 
     for (const work of document.querySelectorAll('[data-work-reveal]')) {
-      observer.observe(work)
+      if (work.getBoundingClientRect().top >= window.innerHeight) {
+        work.classList.add('awaiting-reveal')
+        observer.observe(work)
+      }
     }
+
+    reducedMotion.addEventListener('change', () => {
+      if (!reducedMotion.matches) return
+      observer.disconnect()
+      for (const work of document.querySelectorAll('.awaiting-reveal')) {
+        work.classList.remove('awaiting-reveal')
+      }
+    })
   }
 </script>
 
@@ -66,6 +78,18 @@ const { photographs } = Astro.props
     height: 100%;
     min-height: 0;
     object-fit: contain;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    a img {
+      transition: opacity 850ms ease-out, transform 850ms ease-out;
+    }
+
+    a.awaiting-reveal:not(:focus-within) img {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: none;
+    }
   }
 
   @media (max-width: 640px) {
