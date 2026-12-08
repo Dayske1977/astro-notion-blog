@@ -66,6 +66,58 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '')
   </head>
   <body>
     <GoogleAnalytics trackingId={PUBLIC_GA_TRACKING_ID} />
+    <script is:inline>
+      const smoothWheel = window.matchMedia(
+        '(min-width: 641px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+      )
+
+      if (smoothWheel.matches) {
+        let targetY = window.scrollY
+        let currentY = targetY
+        let frame = 0
+
+        const canScrollInside = (element, deltaY) => {
+          for (let node = element; node && node !== document.body; node = node.parentElement) {
+            const style = window.getComputedStyle(node)
+            const canScroll = /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight
+            if (canScroll) {
+              const atTop = node.scrollTop <= 0
+              const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 1
+              if ((deltaY < 0 && !atTop) || (deltaY > 0 && !atBottom)) return true
+            }
+          }
+          return false
+        }
+
+        const animateScroll = () => {
+          currentY += (targetY - currentY) * 0.12
+          if (Math.abs(targetY - currentY) < 0.5) {
+            currentY = targetY
+            frame = 0
+          } else {
+            frame = requestAnimationFrame(animateScroll)
+          }
+          window.scrollTo(0, currentY)
+        }
+
+        window.addEventListener('wheel', (event) => {
+          if (event.ctrlKey || event.shiftKey || event.deltaY === 0 || canScrollInside(event.target, event.deltaY)) return
+          const maxY = document.documentElement.scrollHeight - window.innerHeight
+          const nextY = Math.max(0, Math.min(maxY, targetY + event.deltaY))
+          if (nextY === targetY) return
+          event.preventDefault()
+          targetY = nextY
+          if (!frame) {
+            currentY = window.scrollY
+            frame = requestAnimationFrame(animateScroll)
+          }
+        }, { passive: false })
+
+        window.addEventListener('scroll', () => {
+          if (!frame) targetY = currentY = window.scrollY
+        }, { passive: true })
+      }
+    </script>
     <div class="site">
       <header class="site-header">
         <div class="frame header-inner">
