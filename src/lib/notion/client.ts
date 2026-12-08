@@ -63,6 +63,9 @@ const client = new Client({
 let postsCache: Post[] | null = null
 let dbCache: Database | null = null
 
+// Share block fetches across localized pages generated in the same build.
+const blocksCache = new Map<string, Promise<Block[]>>()
+
 const numberOfRetry = 2
 
 export async function getAllPosts(): Promise<Post[]> {
@@ -107,7 +110,7 @@ export async function getAllPosts(): Promise<Post[]> {
           )) as responses.QueryDatabaseResponse
         } catch (error: unknown) {
           if (error instanceof APIResponseError) {
-            if (error.status && error.status >= 400 && error.status < 500) {
+            if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
               bail(error)
             }
           }
@@ -229,7 +232,19 @@ export async function getNumberOfPagesByTag(tagName: string): Promise<number> {
   )
 }
 
-export async function getAllBlocksByBlockId(blockId: string): Promise<Block[]> {
+export function getAllBlocksByBlockId(blockId: string): Promise<Block[]> {
+  const cached = blocksCache.get(blockId)
+  if (cached) return cached
+
+  const blocks = getAllBlocksByBlockIdUncached(blockId).catch((error) => {
+    blocksCache.delete(blockId)
+    throw error
+  })
+  blocksCache.set(blockId, blocks)
+  return blocks
+}
+
+async function getAllBlocksByBlockIdUncached(blockId: string): Promise<Block[]> {
   let results: responses.BlockObject[] = []
 
   if (fs.existsSync(`tmp/${blockId}.json`)) {
@@ -248,7 +263,7 @@ export async function getAllBlocksByBlockId(blockId: string): Promise<Block[]> {
             )) as responses.RetrieveBlockChildrenResponse
           } catch (error: unknown) {
             if (error instanceof APIResponseError) {
-              if (error.status && error.status >= 400 && error.status < 500) {
+              if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
                 bail(error)
               }
             }
@@ -344,7 +359,7 @@ export async function getBlock(blockId: string): Promise<Block> {
         )) as responses.RetrieveBlockResponse
       } catch (error: unknown) {
         if (error instanceof APIResponseError) {
-          if (error.status && error.status >= 400 && error.status < 500) {
+          if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
             bail(error)
           }
         }
@@ -438,7 +453,7 @@ export async function getDatabase(): Promise<Database> {
         )) as responses.RetrieveDatabaseResponse
       } catch (error: unknown) {
         if (error instanceof APIResponseError) {
-          if (error.status && error.status >= 400 && error.status < 500) {
+          if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
             bail(error)
           }
         }
@@ -793,7 +808,7 @@ async function _getTableRows(blockId: string): Promise<TableRow[]> {
             )) as responses.RetrieveBlockChildrenResponse
           } catch (error: unknown) {
             if (error instanceof APIResponseError) {
-              if (error.status && error.status >= 400 && error.status < 500) {
+              if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
                 bail(error)
               }
             }
@@ -858,7 +873,7 @@ async function _getColumns(blockId: string): Promise<Column[]> {
             )) as responses.RetrieveBlockChildrenResponse
           } catch (error: unknown) {
             if (error instanceof APIResponseError) {
-              if (error.status && error.status >= 400 && error.status < 500) {
+              if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
                 bail(error)
               }
             }
