@@ -144,6 +144,36 @@ const languageHref = (code: string) => {
         }, { passive: true })
       }
     </script>
+    <script is:inline>
+      const mobileMenu = document.querySelector('.mobile-menu')
+      const mobileMenuSummary = mobileMenu?.querySelector('summary')
+
+      if (mobileMenu && mobileMenuSummary) {
+        let closeTimer
+
+        mobileMenu.addEventListener('toggle', () => {
+          mobileMenuSummary.setAttribute('aria-expanded', String(mobileMenu.open))
+          if (mobileMenu.open) mobileMenu.classList.remove('is-closing')
+        })
+
+        mobileMenuSummary.addEventListener('click', (event) => {
+          if (!mobileMenu.open) return
+
+          event.preventDefault()
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            mobileMenu.open = false
+            return
+          }
+
+          mobileMenu.classList.add('is-closing')
+          window.clearTimeout(closeTimer)
+          closeTimer = window.setTimeout(() => {
+            mobileMenu.open = false
+            mobileMenu.classList.remove('is-closing')
+          }, 180)
+        })
+      }
+    </script>
     <div class="site">
       <header class="site-header">
         <div class="frame header-inner">
@@ -161,10 +191,10 @@ const languageHref = (code: string) => {
             ))}
           </nav>
           <details class="mobile-menu">
-            <summary aria-label="Menu">
+            <summary aria-label="Menu" aria-controls="mobile-navigation" aria-expanded="false">
               <span class="menu-icon" aria-hidden="true"></span>
             </summary>
-            <nav aria-label="Main navigation">
+            <nav id="mobile-navigation" aria-label="Main navigation">
               {navigation.map(({ label, href }) => (
                 <a href={href} aria-current={currentPath === href ? 'page' : undefined}>
                   {label}
@@ -321,16 +351,44 @@ const languageHref = (code: string) => {
 
     .menu-icon {
       position: relative;
+      display: block;
       width: 1.2rem;
-      height: 0.75rem;
-      border-block: 1px solid currentColor;
+      height: 1px;
+      background: currentColor;
+      transition: background-color 180ms ease;
+    }
+
+    .menu-icon::before,
+    .menu-icon::after {
+      position: absolute;
+      inset: 0;
+      content: '';
+      border-top: 1px solid currentColor;
+      transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     .menu-icon::before {
-      position: absolute;
-      inset: calc(50% - 0.5px) 0 auto;
-      content: '';
-      border-top: 1px solid currentColor;
+      transform: translateY(-0.35rem);
+    }
+
+    .menu-icon::after {
+      transform: translateY(0.35rem);
+    }
+
+    .mobile-menu[open] .menu-icon {
+      background: transparent;
+    }
+
+    .mobile-menu[open] .menu-icon::before {
+      transform: rotate(45deg);
+    }
+
+    .mobile-menu[open] .menu-icon::after {
+      transform: rotate(-45deg);
+    }
+
+    .mobile-menu summary {
+      -webkit-tap-highlight-color: transparent;
     }
 
     .mobile-menu nav {
@@ -341,6 +399,61 @@ const languageHref = (code: string) => {
       padding: 0.5rem 1.125rem 0.75rem;
       background: var(--bg);
       border-bottom: 1px solid #e9e9e9;
+      transform-origin: top;
+    }
+
+    .mobile-menu[open] nav {
+      animation: mobile-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .mobile-menu.is-closing nav {
+      animation: mobile-menu-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+      pointer-events: none;
+    }
+
+    @keyframes mobile-menu-in {
+      from {
+        opacity: 0;
+        clip-path: inset(0 0 100%);
+        transform: translateY(-0.4rem);
+      }
+
+      to {
+        opacity: 1;
+        clip-path: inset(0);
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes mobile-menu-out {
+      from {
+        opacity: 1;
+        clip-path: inset(0);
+        transform: translateY(0);
+      }
+
+      to {
+        opacity: 0;
+        clip-path: inset(0 0 100%);
+        transform: translateY(-0.3rem);
+      }
+    }
+
+    .mobile-menu.is-closing summary {
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .menu-icon,
+      .menu-icon::before,
+      .menu-icon::after {
+        transition: none;
+      }
+
+      .mobile-menu[open] nav,
+      .mobile-menu.is-closing nav {
+        animation: none;
+      }
     }
   }
 </style>
