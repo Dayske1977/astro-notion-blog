@@ -147,30 +147,57 @@ const languageHref = (code: string) => {
     <script is:inline>
       const mobileMenu = document.querySelector('.mobile-menu')
       const mobileMenuSummary = mobileMenu?.querySelector('summary')
+      const mobileMenuNav = mobileMenu?.querySelector('nav')
 
-      if (mobileMenu && mobileMenuSummary) {
-        let closeTimer
+      if (mobileMenu && mobileMenuSummary && mobileMenuNav) {
+        let menuAnimation
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
         mobileMenu.addEventListener('toggle', () => {
           mobileMenuSummary.setAttribute('aria-expanded', String(mobileMenu.open))
-          if (mobileMenu.open) mobileMenu.classList.remove('is-closing')
+          if (!mobileMenu.open) return
+
+          mobileMenu.classList.remove('is-closing')
+          menuAnimation?.cancel()
+          if (!reduceMotion.matches) {
+            menuAnimation = mobileMenuNav.animate(
+              [
+                { opacity: 0, clipPath: 'inset(0 0 100%)', transform: 'translateY(-0.4rem)' },
+                { opacity: 1, clipPath: 'inset(0)', transform: 'translateY(0)' },
+              ],
+              { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'both' }
+            )
+          }
         })
 
         mobileMenuSummary.addEventListener('click', (event) => {
           if (!mobileMenu.open) return
 
           event.preventDefault()
-          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (reduceMotion.matches) {
             mobileMenu.open = false
             return
           }
 
           mobileMenu.classList.add('is-closing')
-          window.clearTimeout(closeTimer)
-          closeTimer = window.setTimeout(() => {
+          menuAnimation?.cancel()
+          const current = window.getComputedStyle(mobileMenuNav)
+          menuAnimation = mobileMenuNav.animate(
+            [
+              {
+                opacity: current.opacity,
+                clipPath: current.clipPath,
+                transform: current.transform,
+              },
+              { opacity: 0, clipPath: 'inset(0 0 100%)', transform: 'translateY(-0.3rem)' },
+            ],
+            { duration: 300, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' }
+          )
+          menuAnimation.onfinish = () => {
             mobileMenu.open = false
             mobileMenu.classList.remove('is-closing')
-          }, 300)
+            menuAnimation.cancel()
+          }
         })
       }
     </script>
@@ -402,41 +429,8 @@ const languageHref = (code: string) => {
       transform-origin: top;
     }
 
-    .mobile-menu[open] nav {
-      animation: mobile-menu-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    }
-
     .mobile-menu.is-closing nav {
-      animation: mobile-menu-out 300ms cubic-bezier(0.4, 0, 1, 1) both;
       pointer-events: none;
-    }
-
-    @keyframes mobile-menu-in {
-      from {
-        opacity: 0;
-        clip-path: inset(0 0 100%);
-        transform: translateY(-0.4rem);
-      }
-
-      to {
-        opacity: 1;
-        clip-path: inset(0);
-        transform: translateY(0);
-      }
-    }
-
-    @keyframes mobile-menu-out {
-      from {
-        opacity: 1;
-        clip-path: inset(0);
-        transform: translateY(0);
-      }
-
-      to {
-        opacity: 0;
-        clip-path: inset(0 0 100%);
-        transform: translateY(-0.3rem);
-      }
     }
 
     .mobile-menu.is-closing summary {
@@ -448,11 +442,6 @@ const languageHref = (code: string) => {
       .menu-icon::before,
       .menu-icon::after {
         transition: none;
-      }
-
-      .mobile-menu[open] nav,
-      .mobile-menu.is-closing nav {
-        animation: none;
       }
     }
   }
