@@ -1,4 +1,3 @@
----
 import type { Block } from '../lib/interfaces.ts'
 import PostBody from './PostBody.astro'
 
@@ -44,10 +43,12 @@ const biography = locale === 'en'
 const japaneseBlocks = blocks.filter((block) => {
   if (!isToggleBlock(block)) return true
   const text = normalizeToggleText(toggleText(block))
-  return text !== "artist's statement" &&
-    text !== 'summary of biography' &&
-    !text.includes('繁體中文') &&
-    !text.includes('简体中文')
+  return !(
+    text.includes("artist's statement") ||
+    text.includes('summary of biography') ||
+    text.includes('繁體中文') ||
+    text.includes('简体中文')
+  )
 })
 ---
 
