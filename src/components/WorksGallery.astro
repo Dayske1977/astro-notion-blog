@@ -38,6 +38,7 @@ const { posts, currentPage, numberOfPages } = Astro.props
 <style>
   h1 {
     margin-block-end: clamp(1.5rem, 4vw, 3rem);
+    font-size: 1.75rem;
   }
 
   .works-grid {
@@ -97,6 +98,7 @@ const { posts, currentPage, numberOfPages } = Astro.props
   }
 
   @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; }
     .works-grid { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
