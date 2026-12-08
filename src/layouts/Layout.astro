@@ -145,11 +145,12 @@ const languageHref = (code: string) => {
       }
     </script>
     <script is:inline>
-      const mobileMenu = document.querySelector('.mobile-menu')
-      const mobileMenuSummary = mobileMenu?.querySelector('summary')
-      const mobileMenuNav = mobileMenu?.querySelector('nav')
+      const setupMobileMenu = () => {
+        const mobileMenu = document.querySelector('.mobile-menu')
+        const mobileMenuSummary = mobileMenu?.querySelector('summary')
+        const mobileMenuNav = mobileMenu?.querySelector('nav')
 
-      if (mobileMenu && mobileMenuSummary && mobileMenuNav) {
+        if (mobileMenu && mobileMenuSummary && mobileMenuNav) {
         let menuAnimation
         let isClosing = false
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -209,7 +210,14 @@ const languageHref = (code: string) => {
 
         mobileMenu.addEventListener('toggle', () => {
           mobileMenuSummary.setAttribute('aria-expanded', String(mobileMenu.open))
-        })
+          })
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupMobileMenu, { once: true })
+      } else {
+        setupMobileMenu()
       }
     </script>
     <div class="site">
