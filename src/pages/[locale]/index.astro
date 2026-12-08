@@ -1,0 +1,53 @@
+---
+import { getPostsByTag } from '../../lib/notion/client.ts'
+import { getPostLink, getTagLink, getWorkImageSrc } from '../../lib/blog-helpers.ts'
+import WorkSequence from '../../components/WorkSequence.astro'
+import FeaturedWorks from '../../components/FeaturedWorks.astro'
+import Layout from '../../layouts/Layout.astro'
+
+export function getStaticPaths() {
+  return ['en', 'zh-hant', 'zh-hans'].map((locale) => ({ params: { locale } }))
+}
+
+const locale = Astro.params.locale === 'zh-hant' ? 'zh-Hant' : Astro.params.locale === 'zh-hans' ? 'zh-Hans' : 'en'
+const works = await getPostsByTag('Works', Infinity)
+
+const photographs = works.flatMap((work) => {
+  const src = getWorkImageSrc(work.FeaturedImage)
+  return src ? [{ title: work.Titles?.[locale] || work.Title, src, href: getPostLink(work.Slug, locale), rank: work.Rank }] : []
+})
+
+const slideSources = new Set<string>()
+const slides = [...photographs].sort((a, b) => b.rank - a.rank).filter(({ src }) => {
+  if (slideSources.has(src) || slideSources.size === 4) return false
+  slideSources.add(src)
+  return true
+})
+
+const sequence = photographs.filter(({ src }) => {
+  if (slideSources.has(src)) return false
+  slideSources.add(src)
+  return true
+}).slice(0, 3)
+const worksHref = getTagLink('Works', locale)
+---
+
+<Layout locale={locale}>
+  <div slot="main">
+    <FeaturedWorks slides={slides} worksHref={worksHref} locale={locale} />
+    <WorkSequence photographs={sequence} locale={locale} />
+    {sequence.length > 0 && <a class="all-works" href={worksHref}>{locale === 'en' ? 'View all works' : locale === 'zh-Hant' ? '查看所有作品' : '查看所有作品'} →</a>}
+  </div>
+</Layout>
+
+<style>
+  .all-works {
+    display: block;
+    width: fit-content;
+    margin: clamp(2rem, 5vw, 4rem) auto 0;
+    padding: 0.75rem 0;
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+</style>

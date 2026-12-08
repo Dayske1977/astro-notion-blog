@@ -1,0 +1,151 @@
+---
+import type { Post } from '../lib/interfaces.ts'
+import { getPostLink, getWorkThumbnailSrc } from '../lib/blog-helpers.ts'
+import Pagination from './Pagination.astro'
+
+interface Props {
+  posts: Post[]
+  currentPage: number
+  numberOfPages: number
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
+}
+
+const { posts, currentPage, numberOfPages, locale = 'ja' } = Astro.props
+const title = { ja: 'Works', en: 'Works', 'zh-Hant': '作品', 'zh-Hans': '作品' }[locale]
+---
+
+<section aria-labelledby="works-title">
+  <h1 id="works-title">{title}</h1>
+  <div class="works-grid">
+    {posts.map((post, index) => {
+      const src = getWorkThumbnailSrc(post.FeaturedImage)
+      return (
+        <a href={getPostLink(post.Slug, locale)} aria-label={post.Titles?.[locale] || post.Title}>
+          {src ? (
+            <img src={src} alt="" loading={index < 3 ? 'eager' : 'lazy'} decoding="async" />
+          ) : (
+            <span>{locale === 'ja' ? '作品を見る' : locale === 'en' ? 'View work' : '查看作品'}</span>
+          )}
+        </a>
+      )
+    })}
+  </div>
+  {numberOfPages > 1 && (
+    <nav aria-label={locale === 'ja' ? '作品ページ' : locale === 'en' ? 'Works pages' : '作品分页'}>
+      <Pagination tag="Works" currentPage={currentPage} numberOfPages={numberOfPages} locale={locale} />
+    </nav>
+  )}
+  <script is:inline>
+    const worksGrid = document.querySelector('.works-grid')
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (worksGrid && 'IntersectionObserver' in window && !reduceMotion) {
+      const cards = [...worksGrid.querySelectorAll('a')]
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove('reveal-pending')
+            observer.unobserve(entry.target)
+          }
+        }
+      }, { threshold: 0.12 })
+
+      for (const card of cards) {
+        if (card.getBoundingClientRect().top >= window.innerHeight) {
+          card.classList.add('reveal-pending')
+          observer.observe(card)
+        }
+      }
+    }
+  </script>
+</section>
+
+<style>
+  h1 {
+    margin-block-end: clamp(1.5rem, 4vw, 3rem);
+    font-size: 1.75rem;
+  }
+
+  .works-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(1.25rem, 4vw, 3rem);
+  }
+
+  .works-grid a {
+    display: grid;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+
+  a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: 50% 40%;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .works-grid img {
+      transition: transform 250ms ease-out;
+    }
+
+    .works-grid a:hover img {
+      transform: scale(1.04);
+    }
+  }
+
+  span {
+    display: grid;
+    place-items: center;
+    border: 1px solid #e9e9e9;
+  }
+
+  nav {
+    margin-block: clamp(1.5rem, 5vw, 4rem) 1rem;
+  }
+
+  nav :global(.pagination) {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+
+  @media (prefers-reduced-motion: no-preference) {
+    .works-grid a {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 600ms ease-out, transform 600ms ease-out;
+    }
+
+    .works-grid a.reveal-pending {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .works-grid a {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+
+  @media (max-width: 960px) {
+    .works-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; }
+    .works-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

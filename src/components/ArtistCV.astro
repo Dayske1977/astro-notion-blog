@@ -1,0 +1,169 @@
+---
+import type { Block } from '../lib/interfaces.ts'
+import PostBody from './PostBody.astro'
+
+interface Props {
+  title: string
+  blocks: Block[]
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
+}
+
+const { title, blocks, locale = 'ja' } = Astro.props
+const sectionLabels = {
+  ja: { statement: 'ステートメント', biography: 'バイオグラフィ' },
+  en: { statement: 'Artist’s Statement', biography: 'Biography' },
+  'zh-Hant': { statement: '藝術家聲明', biography: '藝術家簡介' },
+  'zh-Hans': { statement: '艺术家声明', biography: '艺术家简介' },
+}[locale]
+const normalizeToggleText = (text: string) =>
+  text.normalize('NFKC').replace(/[\u2018\u2019]/g, "'").toLocaleLowerCase()
+const toggleText = (block: Block) =>
+  (block.Toggle?.RichTexts ?? block.Heading2?.RichTexts ?? [])
+    .map((text) => text.PlainText || text.Text?.Content || '')
+    .join('')
+const isToggleBlock = (block: Block) =>
+  block.Type === 'toggle' || (block.Type === 'heading_2' && block.Heading2?.IsToggleable)
+const toggleChildren = (block: Block | undefined) =>
+  block?.Toggle?.Children ?? block?.Heading2?.Children ?? []
+const findToggle = (term: string) =>
+  blocks.find((block) => isToggleBlock(block) && normalizeToggleText(toggleText(block)).includes(normalizeToggleText(term)))
+const statement = locale === 'en'
+  ? findToggle('Artist’s Statement')
+  : locale === 'zh-Hant'
+    ? findToggle('繁體中文')
+    : locale === 'zh-Hans'
+      ? findToggle('简体中文')
+      : undefined
+const biography = locale === 'en'
+  ? findToggle('Summary of Biography')
+  : locale === 'zh-Hant'
+    ? findToggle('Biography（繁體中文）')
+    : locale === 'zh-Hans'
+      ? findToggle('Biography（简体中文）')
+      : undefined
+const japaneseBlocks = blocks.filter((block) => {
+  if (!isToggleBlock(block)) return true
+  const text = normalizeToggleText(toggleText(block))
+  return !(
+    text.includes("artist's statement") ||
+    text.includes('summary of biography') ||
+    text.includes('繁體中文') ||
+    text.includes('简体中文')
+  )
+})
+---
+
+<article class="artist-cv">
+  <header class="cv-heading">
+    <h1>{locale === 'ja' ? title : 'CV'}</h1>
+  </header>
+  {locale === 'ja' ? (
+    <div class="cv-body"><PostBody blocks={japaneseBlocks} /></div>
+  ) : (
+    <div class="cv-body localized-cv">
+      <section>
+        <h2>{sectionLabels.statement}</h2>
+        {statement && <PostBody blocks={toggleChildren(statement)} />}
+      </section>
+      <section>
+        <h2>{sectionLabels.biography}</h2>
+        {biography && <PostBody blocks={toggleChildren(biography)} />}
+      </section>
+    </div>
+  )}
+</article>
+
+<style>
+  .artist-cv {
+    width: 100%;
+    padding-bottom: clamp(2rem, 5vw, 4rem);
+  }
+
+  .cv-heading {
+    padding-bottom: 1.25rem;
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+    border-bottom: 1px solid #dedede;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 2.4vw, 1.75rem);
+    line-height: 1.3;
+  }
+
+  .cv-body {
+    width: min(100%, 48rem);
+    margin-inline: auto;
+  }
+
+  .cv-body :global(.post-body > a[id]) {
+    display: block;
+    width: 100%;
+    scroll-margin-top: 6rem;
+    padding-top: 1rem;
+    margin-block: clamp(2.5rem, 6vw, 4rem) 1.1rem;
+    border-top: 1px solid #dedede;
+  }
+
+  .cv-body :global(.post-body > a[id]:first-child) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .cv-body :global(.post-body > a[id] > :is(h2, h3, h4, h5)) {
+    margin: 0;
+    font-size: clamp(1.15rem, 2vw, 1.4rem);
+    line-height: 1.45;
+    letter-spacing: 0.015em;
+  }
+
+  .cv-body :global(p) {
+    max-width: 44rem;
+    margin-block: 0 1.05em;
+    min-height: 0;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  .cv-body :global(p:empty) {
+    display: none;
+  }
+
+  .cv-body :global(details) {
+    margin-block: 1.5rem 0;
+    padding: 0;
+    border-block: 1px solid #e9e9e9;
+  }
+
+  .cv-body :global(details > summary) {
+    padding: 0.8rem 0;
+    color: var(--fg);
+  }
+
+  .cv-body :global(details > summary :is(h2, h3, h4, h5)) {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .cv-body :global(details > summary:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .cv-body :global(details > div) {
+    margin-inline: 0;
+    padding-block: 0.35rem 0.75rem;
+  }
+
+  @media (max-width: 760px) {
+    .cv-heading {
+      padding-bottom: 1rem;
+    }
+
+    .cv-body :global(.post-body > a[id]) {
+      margin-block: 2.75rem 1rem;
+    }
+  }
+</style>

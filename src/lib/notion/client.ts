@@ -63,6 +63,9 @@ const client = new Client({
 let postsCache: Post[] | null = null
 let dbCache: Database | null = null
 
+// Share block fetches across localized pages generated in the same build.
+const blocksCache = new Map<string, Promise<Block[]>>()
+
 const numberOfRetry = 2
 
 export async function getAllPosts(): Promise<Post[]> {
@@ -107,7 +110,7 @@ export async function getAllPosts(): Promise<Post[]> {
           )) as responses.QueryDatabaseResponse
         } catch (error: unknown) {
           if (error instanceof APIResponseError) {
-            if (error.status && error.status >= 400 && error.status < 500) {
+            if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
               bail(error)
             }
           }
@@ -229,7 +232,19 @@ export async function getNumberOfPagesByTag(tagName: string): Promise<number> {
   )
 }
 
-export async function getAllBlocksByBlockId(blockId: string): Promise<Block[]> {
+export function getAllBlocksByBlockId(blockId: string): Promise<Block[]> {
+  const cached = blocksCache.get(blockId)
+  if (cached) return cached
+
+  const blocks = getAllBlocksByBlockIdUncached(blockId).catch((error) => {
+    blocksCache.delete(blockId)
+    throw error
+  })
+  blocksCache.set(blockId, blocks)
+  return blocks
+}
+
+async function getAllBlocksByBlockIdUncached(blockId: string): Promise<Block[]> {
   let results: responses.BlockObject[] = []
 
   if (fs.existsSync(`tmp/${blockId}.json`)) {
@@ -248,7 +263,7 @@ export async function getAllBlocksByBlockId(blockId: string): Promise<Block[]> {
             )) as responses.RetrieveBlockChildrenResponse
           } catch (error: unknown) {
             if (error instanceof APIResponseError) {
-              if (error.status && error.status >= 400 && error.status < 500) {
+              if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
                 bail(error)
               }
             }
@@ -344,7 +359,7 @@ export async function getBlock(blockId: string): Promise<Block> {
         )) as responses.RetrieveBlockResponse
       } catch (error: unknown) {
         if (error instanceof APIResponseError) {
-          if (error.status && error.status >= 400 && error.status < 500) {
+          if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
             bail(error)
           }
         }
@@ -377,7 +392,7 @@ export async function getAllTags(): Promise<SelectProperty[]> {
     )
 }
 
-export async function downloadFile(url: URL) {
+export async function downloadFile(url: URL, createThumbnail = false) {
   let res!: AxiosResponse
   try {
     res = await axios({
@@ -413,7 +428,15 @@ export async function downloadFile(url: URL) {
     stream = stream.pipe(rotate)
   }
   try {
-    return pipeline(stream, new ExifTransformer(), writeStream)
+    await pipeline(stream, new ExifTransformer(), writeStream)
+
+    if (createThumbnail && res.headers['content-type']?.startsWith('image/')) {
+      await sharp(filepath)
+        .rotate()
+        .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 78, effort: 4 })
+        .toFile(`${filepath}.thumb.webp`)
+    }
   } catch (err) {
     console.log(err)
     writeStream.end()
@@ -438,7 +461,7 @@ export async function getDatabase(): Promise<Database> {
         )) as responses.RetrieveDatabaseResponse
       } catch (error: unknown) {
         if (error instanceof APIResponseError) {
-          if (error.status && error.status >= 400 && error.status < 500) {
+          if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
             bail(error)
           }
         }
@@ -793,7 +816,7 @@ async function _getTableRows(blockId: string): Promise<TableRow[]> {
             )) as responses.RetrieveBlockChildrenResponse
           } catch (error: unknown) {
             if (error instanceof APIResponseError) {
-              if (error.status && error.status >= 400 && error.status < 500) {
+              if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
                 bail(error)
               }
             }
@@ -858,7 +881,7 @@ async function _getColumns(blockId: string): Promise<Column[]> {
             )) as responses.RetrieveBlockChildrenResponse
           } catch (error: unknown) {
             if (error instanceof APIResponseError) {
-              if (error.status && error.status >= 400 && error.status < 500) {
+              if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
                 bail(error)
               }
             }
@@ -989,6 +1012,18 @@ function _buildPost(pageObject: responses.PageObject): Post {
         : '',
     FeaturedImage: featuredImage,
     Rank: prop.Rank.number ? prop.Rank.number : 0,
+    Material: prop['素材']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+    Dimensions: prop['サイズ']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+    Titles: {
+      en: prop['Title EN']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+      'zh-Hant': prop['Title zh-Hant']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+      'zh-Hans': prop['Title zh-Hans']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+    },
+    Materials: {
+      en: prop['Material EN']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+      'zh-Hant': prop['Material zh-Hant']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+      'zh-Hans': prop['Material zh-Hans']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+    },
   }
 
   return post

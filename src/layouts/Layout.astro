@@ -1,60 +1,76 @@
 ---
 import { PUBLIC_GA_TRACKING_ID, ENABLE_LIGHTBOX } from '../server-constants.ts'
 import { getDatabase } from '../lib/notion/client.ts'
-import { getNavLink, getStaticFilePath, filePath } from '../lib/blog-helpers.ts'
+import { getNavLink, getStaticFilePath } from '../lib/blog-helpers.ts'
+import { BASE_PATH } from '../server-constants.ts'
 import '../styles/syntax-coloring.css'
 import GoogleAnalytics from '../components/GoogleAnalytics.astro'
-import SearchModal from '../components/SearchModal.astro'
-import SearchButton from '../components/SearchButton.astro'
 
 export interface Props {
-  title: string
-  description: string
-  path: string
-  ogImage: string
+  title?: string
+  description?: string
+  path?: string
+  ogImage?: string
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
 }
 
-const { title = '', description = '', path = '/', ogImage = '' } = Astro.props
+const { title = '', description = '', path = '/', ogImage = '', locale = 'ja' } = Astro.props
 
 const database = await getDatabase()
 
 const siteTitle = title ? `${title} - ${database.Title}` : database.Title
 const siteDescription = description ? description : database.Description
-const siteURL = new URL(getNavLink(path), Astro.site).toString()
+const siteURL = new URL(getNavLink(path, locale), Astro.site).toString()
 const siteOGImage = new URL(
   getStaticFilePath('/default-og-img.png'),
   Astro.site
 )
 
-let coverImageURL: string
-if (database.Cover) {
-  if (database.Cover.Type === 'external') {
-    coverImageURL = database.Cover.Url
-  } else if (database.Cover.Type === 'file') {
-    try {
-      coverImageURL = filePath(new URL(database.Cover.Url))
-    } catch {
-      console.log('Invalid DB cover image URL: ', database.Cover?.Url)
-    }
-  }
+const navLabels = {
+  ja: ['Works', 'CV', 'Exhibition', 'Contact'],
+  en: ['Works', 'CV', 'Exhibition', 'Contact'],
+  'zh-Hant': ['作品', 'CV', '展覽', '聯絡'],
+  'zh-Hans': ['作品', 'CV', '展览', '联系'],
+}[locale]
+const navPaths = ['/posts/tag/Works', '/posts/cv', '/posts/exhibition', '/posts/contact']
+const navigation = navPaths.map((path, index) => ({
+  label: navLabels[index],
+  href: getNavLink(path, locale),
+}))
+const currentPath = Astro.url.pathname.replace(/\/$/, '')
+const htmlLang = locale === 'zh-Hant' ? 'zh-Hant' : locale === 'zh-Hans' ? 'zh-Hans' : locale
+const localeCodes = ['en', 'zh-hant', 'zh-hans']
+let routePath = Astro.url.pathname.slice(BASE_PATH.length) || '/'
+const routeSegments = routePath.split('/').filter(Boolean)
+if (localeCodes.includes(routeSegments[0]?.toLowerCase())) {
+  routeSegments.shift()
+  routePath = routeSegments.length ? `/${routeSegments.join('/')}` : '/'
 }
-
-let customIconURL: string
-if (database.Icon && database.Icon.Type === 'file') {
-  try {
-    customIconURL = filePath(new URL(database.Icon.Url))
-  } catch {
-    console.log('Invalid DB custom icon URL: ', database.Icon?.Url)
-  }
+const languageOptions = [
+  { code: 'ja', label: '日本語' },
+  { code: 'en', label: 'English' },
+  { code: 'zh-Hant', label: '繁體中文' },
+  { code: 'zh-Hans', label: '简体中文' },
+]
+const languageToggleLabel = {
+  ja: '言語を選択',
+  en: 'Choose language',
+  'zh-Hant': '選擇語言',
+  'zh-Hans': '选择语言',
+}[locale]
+const languageHref = (code: string) => {
+  const prefix = code === 'ja' ? '' : `/${code.toLowerCase()}`
+  const suffix = routePath === '/' ? '/' : routePath
+  return `${BASE_PATH}${prefix}${suffix}`
 }
 ---
 
 <!DOCTYPE html>
-<html lang="en" prefix="og: https://ogp.me/ns#">
+<html lang={htmlLang} prefix="og: https://ogp.me/ns#">
   <head>
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="max-image-preview:large" />
-    <meta charset="UTF-8" />
     <meta name="generator" content={Astro.generator} />
     <title>{siteTitle}</title>
     <meta name="description" content={siteDescription} />
@@ -79,93 +95,196 @@ if (database.Icon && database.Icon.Type === 'file') {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png"><!-- 180×180 -->
     <link rel="manifest" href="/manifest.webmanifest">
     <link href="//netdna.bootstrapcdn.com/font-awesome/4.0.3/css/font-awesome.css" rel="stylesheet">
-    <script>
-      document.addEventListener("DOMContentLoaded", function() {
-    // トップページ（ルートURL）だけ適用
-    if (window.location.pathname === "/") {
-        let aside = document.querySelector("aside");
-        if (aside) {
-            aside.style.display = "none";
-        }
-    }
-});
-    </script>
   </head>
   <body>
     <GoogleAnalytics trackingId={PUBLIC_GA_TRACKING_ID} />
-    <div class="container">
-      <header>
-        {
-          coverImageURL && (
-            <div class="cover">
-              <img src={coverImageURL} alt="Site cover image" loading="lazy" />
-            </div>
-          )
+    <script is:inline>
+      const smoothWheel = window.matchMedia(
+        '(min-width: 641px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+      )
+
+      if (smoothWheel.matches) {
+        let targetY = window.scrollY
+        let currentY = targetY
+        let frame = 0
+
+        const canScrollInside = (element, deltaY) => {
+          for (let node = element; node && node !== document.body; node = node.parentElement) {
+            const style = window.getComputedStyle(node)
+            const canScroll = /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight
+            if (canScroll) {
+              const atTop = node.scrollTop <= 0
+              const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 1
+              if ((deltaY < 0 && !atTop) || (deltaY > 0 && !atBottom)) return true
+            }
+          }
+          return false
         }
+
+        const animateScroll = () => {
+          currentY += (targetY - currentY) * 0.14
+          if (Math.abs(targetY - currentY) < 0.5) {
+            currentY = targetY
+            frame = 0
+          } else {
+            frame = requestAnimationFrame(animateScroll)
+          }
+          window.scrollTo(0, currentY)
+        }
+
+        window.addEventListener('wheel', (event) => {
+          if (event.ctrlKey || event.shiftKey || event.deltaY === 0 || canScrollInside(event.target, event.deltaY)) return
+          const maxY = document.documentElement.scrollHeight - window.innerHeight
+          const nextY = Math.max(0, Math.min(maxY, targetY + event.deltaY))
+          if (nextY === targetY) return
+          event.preventDefault()
+          targetY = nextY
+          if (!frame) {
+            currentY = window.scrollY
+            frame = requestAnimationFrame(animateScroll)
+          }
+        }, { passive: false })
+
+        window.addEventListener('scroll', () => {
+          if (!frame) targetY = currentY = window.scrollY
+        }, { passive: true })
+      }
+    </script>
+    <script is:inline>
+      const setupMobileMenu = () => {
+        const mobileMenu = document.querySelector('.mobile-menu')
+        const mobileMenuSummary = mobileMenu?.querySelector('summary')
+        const mobileMenuNav = mobileMenu?.querySelector('nav')
+
+        if (mobileMenu && mobileMenuSummary && mobileMenuNav) {
+        let menuAnimation
+        let isClosing = false
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+        const setMenuOpen = (open) => {
+          mobileMenu.open = open
+          mobileMenuSummary.setAttribute('aria-expanded', String(open))
+        }
+
+        mobileMenuSummary.addEventListener('click', (event) => {
+          event.preventDefault()
+          if (isClosing) return
+
+          if (!mobileMenu.open) {
+            setMenuOpen(true)
+            mobileMenu.classList.remove('is-closing')
+            menuAnimation?.cancel()
+            if (!reduceMotion.matches) {
+              mobileMenuNav.style.overflow = 'hidden'
+              const menuHeight = mobileMenuNav.scrollHeight
+              menuAnimation = mobileMenuNav.animate(
+                [
+                  { height: '0px', opacity: 0, transform: 'translateY(-0.4rem)' },
+                  { height: `${menuHeight}px`, opacity: 1, transform: 'translateY(0)' },
+                ],
+                { duration: 620, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'both' }
+              )
+              menuAnimation.onfinish = () => menuAnimation.cancel()
+            }
+            return
+          }
+
+          if (reduceMotion.matches) {
+            setMenuOpen(false)
+            return
+          }
+
+          isClosing = true
+          mobileMenu.classList.add('is-closing')
+          const currentHeight = mobileMenuNav.getBoundingClientRect().height
+          menuAnimation?.cancel()
+          menuAnimation = mobileMenuNav.animate(
+            [
+              { height: `${currentHeight}px`, opacity: 1, transform: 'translateY(0)' },
+              { height: '0px', opacity: 0, transform: 'translateY(-0.25rem)' },
+            ],
+            { duration: 520, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' }
+          )
+          menuAnimation.onfinish = () => {
+            setMenuOpen(false)
+            mobileMenu.classList.remove('is-closing')
+            isClosing = false
+            menuAnimation.cancel()
+          }
+        })
+
+        mobileMenu.addEventListener('toggle', () => {
+          mobileMenuSummary.setAttribute('aria-expanded', String(mobileMenu.open))
+          })
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupMobileMenu, { once: true })
+      } else {
+        setupMobileMenu()
+      }
+    </script>
+    <div class="site">
+      <header class="site-header">
+        <div class="frame header-inner">
+          <a class="wordmark" href={getNavLink('/', locale)}>FUNAKI Daisuke</a>
+          <nav class="desktop-nav" aria-label="Main navigation">
+            {navigation.map(({ label, href }) => (
+              <a href={href} aria-current={currentPath === href ? 'page' : undefined}>
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div class="mobile-controls">
+            <details class="mobile-language">
+              <summary aria-label={languageToggleLabel}>
+                <svg class="language-globe" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+                </svg>
+                <span class="language-mark" aria-hidden="true">{locale === 'ja' ? 'あ' : locale === 'en' ? 'A' : '文'}</span>
+              </summary>
+              <nav aria-label={languageToggleLabel}>
+                {languageOptions.map(({ code, label }) => (
+                  <a href={languageHref(code)} lang={code} aria-current={locale === code ? 'page' : undefined}>{label}</a>
+                ))}
+              </nav>
+            </details>
+            <details class="mobile-menu">
+              <summary aria-label="Menu" aria-controls="mobile-navigation" aria-expanded="false">
+                <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <line class="menu-line menu-line-top" x1="4" y1="6" x2="20" y2="6" />
+                  <line class="menu-line menu-line-middle" x1="4" y1="12" x2="20" y2="12" />
+                  <line class="menu-line menu-line-bottom" x1="4" y1="18" x2="20" y2="18" />
+                  <circle class="menu-ring" cx="12" cy="12" r="8" />
+                </svg>
+              </summary>
+              <nav id="mobile-navigation" aria-label="Main navigation">
+                {navigation.map(({ label, href }) => (
+                  <a href={href} aria-current={currentPath === href ? 'page' : undefined}>
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            </details>
+          </div>
+        </div>
       </header>
 
-      <div>
-        <main>
-          <div class="content">
-            <header>
-              <h1>
-                <a href={getNavLink('/')}>
-                  {
-                    database.Icon && database.Icon.Type === 'emoji' ? (
-                      <>
-                        <span>{database.Icon.Emoji}</span>
-                        {database.Title}
-                      </>
-                    ) : database.Icon && database.Icon.Type === 'external' ? (
-                      <>
-                        <img src={database.Icon.Url} alt="Site icon image" />
-                        {database.Title}
-                      </>
-                    ) : database.Icon && database.Icon.Type === 'file' ? (
-                      <>
-                        <img
-                          src={customIconURL}
-                          class="custom-icon"
-                          alt="Site icon image"
-                        />
-                        {database.Title}
-                      </>
-                    ) : (
-                      database.Title
-                    )
-                  }
-                </a>
-              </h1>
-              <!-- <div class="description">
-                {database.Description}
-              </div> -->
-            </header>
+      <main class="frame page-content">
+        <slot name="main" />
+      </main>
 
-            <slot name="main" />
-
-            <footer>
-              <div>
-                <div style="margin-bottom: 10px;">
-                  <span style="background-color: white; height:34px; margin: 5px;"><a href="https://www.facebook.com/funaki.daisuke" target="_blank"><i class="fa fa-facebook-square fa-2x" style="color:#707070;"></i></a></span>
-                  <span style="background-color: white; height:34px; margin: 5px;"><a href="https://www.instagram.com/daisuke_funaki/" target="_blank"><i class="fa fa-instagram fa-2x" style="color:#707070;"></i></a></span>
-                </div>
-                <span>&copy;2008-2024 FUNAKI Daisuke=舩木大輔.<br />FUNAKI Daisuke ART works is Powered by&nbsp;</span>
-                <a href="https://github.com/otoyo/astro-notion-blog"
-                  >astro-notion-blog</a
-                >
-              </div>
-            </footer>
-          </div>
-        </main>
-
-        <aside>
-          <SearchButton />
-          <slot name="aside" />
-        </aside>
-      </div>
+      <footer class="frame site-footer">
+        <nav aria-label="Social media">
+          <a href="https://www.instagram.com/daisuke_funaki/">Instagram</a>
+          <a href="https://www.facebook.com/funaki.daisuke">Facebook</a>
+        </nav>
+        <small>&copy; 2008–2026 FUNAKI Daisuke / 舩木大輔</small>
+      </footer>
     </div>
 
-    <SearchModal />
     {
       ENABLE_LIGHTBOX && (
         <script src={getStaticFilePath('/scripts/fslightbox.js')} />
@@ -175,118 +294,269 @@ if (database.Icon && database.Icon.Type === 'file') {
 </html>
 
 <style>
-  .container {
+  .site {
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
   }
-  .container > div {
-    display: flex;
-    max-width: 1280px;
-    margin: 0 auto;
-  }
-  @media (max-width: 640px) {
-    .container > div {
-      display: block;
-    }
-  }
 
-  main {
-    flex: 1;
-    order: 2;
-    justify-content: space-between;
-  }
-  @media (max-width: 640px) {
-    main {
-      order: 1;
-    }
-  }
-
-  aside {
-    order: 1;
-    width: 300px;
-    padding: 20px 20px;
-    background-color: #f4f4f4;
-  }
-  @media (max-width: 640px) {
-    aside {
-      order: 2;
-      width: 100%;
-    }
-  }
-
-  div.cover {
-  }
-  div.cover img {
-    display: block;
+  .frame {
     width: 100%;
-    height: 20vh;
-    object-fit: cover;
-    object-position: center 60%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: clamp(1.125rem, 4vw, 3.5rem);
   }
 
-  div.content {
-    padding: 20px 40px;
-  }
-  @media (max-width: 640px) {
-    div.content {
-      padding: 0 18px;
-    }
+  .site-header {
+    border-bottom: 1px solid #e9e9e9;
   }
 
-  main header {
-    padding: 20px 0 20px;
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+    min-height: 4rem;
   }
-  main header h1 {
-    font-weight: 700;
-    color: #333;
+
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: #222;
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: 0.035em;
   }
-  main header h1 a {
-    display: block;
+
+  .desktop-nav,
+  .site-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 clamp(1rem, 2.5vw, 2rem);
+  }
+
+  .site-header nav a,
+  .site-footer nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     color: inherit;
-  }
-  main header h1 a:hover {
-    color: inherit;
-  }
-  main header h1 a span,
-  main header h1 a img {
-    display: inline-block;
-    font-size: 1.1em;
-  }
-  main header h1 a span {
-    margin-right: 0.3em;
-    margin-left: -0.1rem;
-  }
-  main header h1 a img {
-    width: 1.2em;
-    height: 1.2em;
-    margin-right: 0.2em;
-    margin-left: -0.3rem;
-    vertical-align: sub;
-  }
-  main header h1 a img.custom-icon {
-    border-radius: var(--radius);
+    font-size: 0.875rem;
   }
 
-  main header div.description {
-    padding: 0.3rem 0 0.6rem;
-    font-size: 0.95rem;
-  }
-
-  main footer {
-    margin: 30px 0 10px;
-    text-align: center;
-    font-size: 0.75rem;
-  }
-  @media (max-width: 640px) {
-    main footer {
-      margin: 0 auto 30px;
-    }
-  }
-  main footer span {
-    color: #777;
-  }
-  main footer a {
-    color: inherit;
+  .site-header nav a[aria-current="page"],
+  .site-header a:hover,
+  .site-footer a:hover {
+    color: #222;
     text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  .site-header :is(a, summary):focus-visible,
+  .site-footer a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .mobile-menu { display: none; }
+
+  .mobile-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .mobile-language { position: relative; }
+
+  .mobile-language summary,
+  .mobile-menu summary {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    list-style: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-language summary::-webkit-details-marker,
+  .mobile-menu summary::-webkit-details-marker { display: none; }
+
+  .language-globe {
+    width: 1.3rem;
+    height: 1.3rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.35;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .language-mark {
+    position: absolute;
+    inset: auto 0.48rem 0.42rem auto;
+    padding: 0 0.08rem;
+    background: var(--bg);
+    color: currentColor;
+    font-size: 0.58rem;
+    font-weight: 650;
+    line-height: 1;
+  }
+
+  .mobile-language nav {
+    position: absolute;
+    z-index: 12;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    display: grid;
+    min-width: 9rem;
+    padding: 0.35rem;
+    background: var(--bg);
+    border: 1px solid #e9e9e9;
+    box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 8%);
+  }
+
+  .mobile-language nav a { min-height: 2.5rem; padding-inline: 0.65rem; }
+
+  .page-content {
+    flex: 1;
+    padding-block: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  .site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+    padding-block: 1rem 1.5rem;
+    border-top: 1px solid #e9e9e9;
+    color: #666;
+  }
+
+  @media (max-width: 640px) {
+    .header-inner {
+      position: relative;
+      min-height: 3.5rem;
+    }
+
+    .desktop-nav {
+      display: none;
+    }
+
+    .mobile-menu { display: block; }
+
+    .menu-icon {
+      display: block;
+      width: 1.5rem;
+      height: 1.5rem;
+      overflow: visible;
+    }
+
+    .menu-line,
+    .menu-ring {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.35;
+      stroke-linecap: round;
+    }
+
+    .menu-line {
+      transform-box: fill-box;
+      transform-origin: center;
+      opacity: 1;
+      transition:
+        transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 240ms ease;
+    }
+
+    .menu-ring {
+      stroke-dasharray: 50.3;
+      stroke-dashoffset: 50.3;
+      transform: rotate(-90deg);
+      transform-origin: center;
+      transition: stroke-dashoffset 440ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .mobile-menu[open] .menu-line-top {
+      opacity: 0;
+      transform: translate(-2px, -2px) rotate(-45deg) scaleX(0.7);
+      transition-delay: 0ms;
+    }
+
+    .mobile-menu[open] .menu-line-middle {
+      opacity: 0;
+      transform: rotate(90deg) scaleX(0.7);
+      transition-delay: 80ms;
+    }
+
+    .mobile-menu[open] .menu-line-bottom {
+      opacity: 0;
+      transform: translate(2px, 2px) rotate(45deg) scaleX(0.7);
+      transition-delay: 160ms;
+    }
+
+    .mobile-menu[open] .menu-ring {
+      stroke-dashoffset: 0;
+      transition-delay: 220ms;
+    }
+
+    .mobile-menu.is-closing .menu-line-top,
+    .mobile-menu.is-closing .menu-line-middle,
+    .mobile-menu.is-closing .menu-line-bottom {
+      opacity: 1;
+      transform: none;
+    }
+
+    .mobile-menu.is-closing .menu-line-top {
+      transition-delay: 160ms;
+    }
+
+    .mobile-menu.is-closing .menu-line-middle {
+      transition-delay: 80ms;
+    }
+
+    .mobile-menu.is-closing .menu-line-bottom {
+      transition-delay: 0ms;
+    }
+
+    .mobile-menu.is-closing .menu-ring {
+      stroke-dashoffset: 50.3;
+      transition-delay: 0ms;
+    }
+
+    .mobile-menu summary {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mobile-menu nav {
+      position: absolute;
+      z-index: 10;
+      inset: 100% 0 auto;
+      display: grid;
+      padding: 0.5rem 1.125rem 0.75rem;
+      background: var(--bg);
+      border-bottom: 1px solid #e9e9e9;
+      overflow: hidden;
+      transform-origin: top;
+    }
+
+    .mobile-menu.is-closing nav {
+      pointer-events: none;
+    }
+
+    .mobile-menu.is-closing summary {
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .menu-line,
+      .menu-ring {
+        transition: none;
+      }
+    }
   }
 </style>
 
@@ -460,42 +730,4 @@ if (database.Icon && database.Icon.Type === 'file') {
     display: inline-block;
     min-height: 0.9rem;
   }
-  div.navorigin {
-      display: block;
-      width: 100%;
-      margin-top: 20px;
-    }
-    @media (min-width: 640px) {
-      div.navorigin {
-      display: none;
-    }
-  }
-  div.navaside {
-      display: block;
-      width: 100%;
-      margin-top: 20px;
-    }
-    @media (max-width: 640px) {
-      div.navaside {
-      display: none;
-    }
-  }
-  a.nava {
-    min-width: 0;
-    border-radius: 3px;
-    padding: 2px 6px;
-    line-height: 1.2;
-    color: rgb(50, 48, 44);
-    list-style-type: none;
-    margin-block-end: 1rem;
-    margin-left: 0.4rem;
-    color: #222;
-    font-weight: 400;
-    font-size: 0.9rem;
-    line-height: 1.8rem;
-    background: rgb(181 230 241) !important;
-    position: relative;
-    line-height: 1.2rem;
-    font-size: 0.9rem;
-    }
 </style>

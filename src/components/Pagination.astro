@@ -5,9 +5,10 @@ export interface Props {
   currentPage: number
   numberOfPages: number
   tag: string
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
 }
 
-const { currentPage, numberOfPages, tag = '' } = Astro.props
+const { currentPage, numberOfPages, tag = '', locale = 'ja' } = Astro.props
 
 const isFirstPage = currentPage === 1
 const isLastPage = currentPage === numberOfPages
@@ -23,15 +24,15 @@ for (let i = startPage; i <= endPage; i++) {
 ---
 
 <div class="pagination">
-  <a href={getPageLink(1, tag)} class={isFirstPage && 'inactive'}>&lt;&lt;</a>
+  <a href={getPageLink(1, tag, locale)} class={isFirstPage && 'inactive'}>&lt;&lt;</a>
   {
     pages.map((p: number) => (
-      <a href={getPageLink(p, tag)} class={p === currentPage && 'inactive'}>
+      <a href={getPageLink(p, tag, locale)} class={p === currentPage && 'inactive'}>
         {p}
       </a>
     ))
   }
-  <a href={getPageLink(numberOfPages, tag)} class={isLastPage && 'inactive'}
+  <a href={getPageLink(numberOfPages, tag, locale)} class={isLastPage && 'inactive'}
     >&gt;&gt;</a
   >
 </div>

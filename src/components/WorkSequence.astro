@@ -1,0 +1,101 @@
+---
+interface Props {
+  photographs: { title: string; src: string; href: string }[]
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
+}
+
+const { photographs, locale = 'ja' } = Astro.props
+---
+
+{photographs.length > 0 && (
+  <section class="work-sequence" aria-label={locale === 'ja' ? '作品' : locale === 'en' ? 'Selected works' : '精选作品'}>
+    {photographs.map(({ title, src, href }) => (
+      <a href={href} data-work-reveal>
+        <img src={src} alt={title} loading="lazy" decoding="async" />
+      </a>
+    ))}
+  </section>
+)}
+
+<script>
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  if ('IntersectionObserver' in window && !reducedMotion.matches) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        observer.unobserve(entry.target)
+
+        const image = entry.target.querySelector('img')
+        if (image) {
+          image.decode().catch(() => {}).finally(() => {
+            entry.target.classList.remove('awaiting-reveal')
+          })
+        } else {
+          entry.target.classList.remove('awaiting-reveal')
+        }
+      }
+    }, { threshold: 0.15 })
+
+    for (const work of document.querySelectorAll('[data-work-reveal]')) {
+      if (work.getBoundingClientRect().top >= window.innerHeight) {
+        work.classList.add('awaiting-reveal')
+        observer.observe(work)
+      }
+    }
+
+    reducedMotion.addEventListener('change', () => {
+      if (!reducedMotion.matches) return
+      observer.disconnect()
+      for (const work of document.querySelectorAll('.awaiting-reveal')) {
+        work.classList.remove('awaiting-reveal')
+      }
+    })
+  }
+</script>
+
+<style>
+  .work-sequence {
+    display: grid;
+    justify-items: center;
+    gap: clamp(3rem, 12vw, 9rem);
+    padding-block: clamp(2rem, 9vw, 7rem);
+  }
+
+  a {
+    display: grid;
+    place-items: center;
+    width: min(100%, 56rem);
+    height: clamp(16rem, 70svh, 46rem);
+  }
+
+  a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    a img {
+      transition: opacity 850ms ease-out, transform 850ms ease-out;
+    }
+
+    a.awaiting-reveal:not(:focus-within) img {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    a {
+      height: min(112vw, 72svh);
+    }
+  }
+</style>

@@ -1,17 +1,48 @@
 ---
-import { INDEX_PAGE_ID } from '../server-constants.ts'
-import { getAllBlocksByBlockId } from '../lib/notion/client.ts'
+import { getPostsByTag } from '../lib/notion/client.ts'
+import { getPostLink, getTagLink, getWorkImageSrc } from '../lib/blog-helpers.ts'
+import WorkSequence from '../components/WorkSequence.astro'
+import FeaturedWorks from '../components/FeaturedWorks.astro'
 import Layout from '../layouts/Layout.astro'
-import NotionBlocks from '../components/NotionBlocks.astro'
 
+const works = await getPostsByTag('Works', Infinity)
 
-const blocks = await getAllBlocksByBlockId(INDEX_PAGE_ID)
+const photographs = works.flatMap((work) => {
+  const src = getWorkImageSrc(work.FeaturedImage)
+  return src ? [{ title: work.Title, src, href: getPostLink(work.Slug), rank: work.Rank }] : []
+})
+
+const slideSources = new Set<string>()
+const slides = [...photographs].sort((a, b) => b.rank - a.rank).filter(({ src }) => {
+  if (slideSources.has(src) || slideSources.size === 4) return false
+  slideSources.add(src)
+  return true
+})
+
+const sequence = photographs.filter(({ src }) => {
+  if (slideSources.has(src)) return false
+  slideSources.add(src)
+  return true
+}).slice(0, 3)
+const worksHref = getTagLink('Works')
 ---
 
 <Layout>
-    <div slot="main">
-      <NotionBlocks blocks={blocks} isRoot={true} />
-    </div>
-  
-   <div slot="aside"></div>
-  </Layout>
+  <div slot="main">
+    <FeaturedWorks slides={slides} worksHref={worksHref} />
+    <WorkSequence photographs={sequence} />
+    {sequence.length > 0 && <a class="all-works" href={worksHref}>View all works →</a>}
+  </div>
+</Layout>
+
+<style>
+  .all-works {
+    display: block;
+    width: fit-content;
+    margin: clamp(2rem, 5vw, 4rem) auto 0;
+    padding: 0.75rem 0;
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+</style>

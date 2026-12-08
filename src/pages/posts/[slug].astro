@@ -1,13 +1,9 @@
 ---
 import * as interfaces from '../../lib/interfaces.ts'
 import {
-  getPosts,
   getAllPosts,
-  getRankedPosts,
   getPostBySlug,
-  getPostsByTag,
   getBlock,
-  getAllTags,
   getAllBlocksByBlockId,
   downloadFile,
 } from '../../lib/notion/client.ts'
@@ -17,13 +13,14 @@ import {
   extractTargetBlocks,
 } from '../../lib/blog-helpers.ts'
 import Layout from '../../layouts/Layout.astro'
-import PostDate from '../../components/PostDate.astro'
+import ArtistCV from '../../components/ArtistCV.astro'
+import ExhibitionPage from '../../components/ExhibitionPage.astro'
+import ContactPage from '../../components/ContactPage.astro'
+import WorkDetail from '../../components/WorkDetail.astro'
 import PostTags from '../../components/PostTags.astro'
 import PostTitle from '../../components/PostTitle.astro'
 import PostBody from '../../components/PostBody.astro'
 import PostRelativeLink from '../../components/PostRelativeLink.astro'
-import BlogPostsLink from '../../components/BlogPostsLink.astro'
-import BlogTagsLink from '../../components/BlogTagsLink.astro'
 import styles from '../../styles/blog.module.css'
 
 export async function getStaticPaths() {
@@ -38,17 +35,13 @@ if (!post) {
   throw new Error(`Post not found. slug: ${slug}`)
 }
 
-const [blocks, allPosts, rankedPosts, recentPosts, tags, postsHavingSameTag] =
-  await Promise.all([
-    getAllBlocksByBlockId(post.PageId),
-    getAllPosts(),
-    getRankedPosts(),
-    getPosts(5),
-    getAllTags(),
-    getPostsByTag(post.Tags[0]?.name, 6),
-  ])
+const [blocks, allPosts] = await Promise.all([
+  getAllBlocksByBlockId(post.PageId),
+  getAllPosts(),
+])
 
-const fileAtacchedBlocks = extractTargetBlocks('image', blocks)
+const imageBlocks = extractTargetBlocks('image', blocks)
+const fileAttachedBlocks = imageBlocks
   .concat(extractTargetBlocks('file', blocks))
   .filter((block) => {
     if (!block) {
@@ -60,7 +53,7 @@ const fileAtacchedBlocks = extractTargetBlocks('image', blocks)
 
 // Download files
 await Promise.all(
-  fileAtacchedBlocks
+  fileAttachedBlocks
     .map(async (block) => {
       const expiryTime = (block.Image || block.File).File.ExpiryTime
       if (Date.parse(expiryTime) > Date.now()) {
@@ -83,13 +76,17 @@ await Promise.all(
     .map((promise) => promise.then(downloadFile))
 )
 
-const currentPostIndex = allPosts.findIndex((post) => post.Slug === slug)
-const prevPost = allPosts[currentPostIndex + 1]
-const nextPost = allPosts[currentPostIndex - 1]
+const isWork = post.Tags.some((tag) => tag.name === 'Works')
+const relatedPosts = isWork
+  ? allPosts.filter((entry) => entry.Tags.some((tag) => tag.name === 'Works'))
+  : allPosts
+const currentPostIndex = relatedPosts.findIndex((entry) => entry.Slug === slug)
+const prevPost = relatedPosts[currentPostIndex + 1]
+const nextPost = relatedPosts[currentPostIndex - 1]
 
 let ogImage = ''
 if (post.FeaturedImage && post.FeaturedImage.Url) {
-  ogImage = new URL(filePath(new URL(post.FeaturedImage.Url)), Astro.site)
+  ogImage = new URL(filePath(new URL(post.FeaturedImage.Url)), Astro.site).toString()
 }
 ---
 
@@ -99,40 +96,34 @@ if (post.FeaturedImage && post.FeaturedImage.Url) {
   path={getPostLink(post.Slug)}
   ogImage={ogImage}
 >
-  <div slot="main" class={styles.main}>
-    <div class="navorigin">
-      <a href="../../../posts/tag/Works/" class="nava">ALL WORKs</a>
-      <a href="../../../posts/cv" class="nava">CV</a>
-      <a href="../../../posts/exhibition" class="nava">EXHIBITION</a>
-      <a href="../../../posts/contact" class="nava">CONTACT</a>
-      </div>
-    <div class={styles.post}>
-      <!-- <PostDate post={post} /> -->
-      <PostTags post={post} />
-      <PostTitle post={post} enableLink={false} />
-      <PostBody blocks={blocks} />
-      <PostTags post={post} />
+  <div slot="main">
+    {isWork ? (
+      <WorkDetail
+        post={post}
+        blocks={blocks}
+        hasBodyImages={imageBlocks.some(({ Image }) => !!(Image?.File?.Url || Image?.External?.Url))}
+        previous={nextPost}
+        next={prevPost}
+      />
+    ) : post.Slug === 'contact' ? (
+      <ContactPage title={post.Title} blocks={blocks} />
+    ) : post.Slug === 'exhibition' ? (
+      <ExhibitionPage title={post.Title} blocks={blocks} />
+    ) : post.Slug === 'cv' ? (
+      <ArtistCV title={post.Title} blocks={blocks} />
+    ) : (
+      <div class={styles.main}>
+        <div class={styles.post}>
+          <PostTags post={post} />
+          <PostTitle post={post} enableLink={false} />
+          <PostBody blocks={blocks} />
+          <PostTags post={post} />
 
-      <footer>
-        <PostRelativeLink prevPost={prevPost} nextPost={nextPost} />
-      </footer>
-    </div>
-  </div>
-
-  <div slot="aside" class="aside">
-    <BlogPostsLink
-      heading="Posts in the same category"
-      posts={postsHavingSameTag.filter(
-        (p: interfaces.Post) => p.Slug !== post.Slug
-      )}
-    />
-    <BlogPostsLink heading="Recommended" posts={rankedPosts} />
-    <BlogPostsLink heading="Latest posts" posts={recentPosts} />
-    <BlogTagsLink heading="Categories" tags={tags} />
-    <div class="navaside">
-      <a href="../../../posts/cv" class="nava">CV</a>
-      <a href="../../../posts/exhibition" class="nava">EXHIBITION</a>
-      <a href="../../../posts/contact" class="nava">CONTACT</a>
+          <footer>
+            <PostRelativeLink prevPost={prevPost} nextPost={nextPost} />
+          </footer>
+        </div>
       </div>
+    )}
   </div>
 </Layout>

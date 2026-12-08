@@ -1,6 +1,7 @@
 import { BASE_PATH, REQUEST_TIMEOUT_MS } from '../server-constants'
 import type {
   Block,
+  FileObject,
   Heading1,
   Heading2,
   Heading3,
@@ -12,6 +13,30 @@ import { pathJoin } from './utils'
 export const filePath = (url: URL): string => {
   const [dir, filename] = url.pathname.split('/').slice(-2)
   return pathJoin(BASE_PATH, `/notion/${dir}/${filename}`)
+}
+
+export const getWorkImageSrc = (image: FileObject | null): string => {
+  if (!image?.Url) return ''
+
+  try {
+    const url = new URL(image.Url)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return ''
+    return import.meta.env.DEV ? url.href : filePath(url)
+  } catch {
+    return ''
+  }
+}
+
+export const getWorkThumbnailSrc = (image: FileObject | null): string => {
+  if (!image?.Url) return ''
+
+  try {
+    const url = new URL(image.Url)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return ''
+    return import.meta.env.DEV ? url.href : `${filePath(url)}.thumb.webp`
+  } catch {
+    return ''
+  }
 }
 
 export const extractTargetBlocks = (
@@ -121,32 +146,35 @@ export const getStaticFilePath = (path: string): string => {
   return pathJoin(BASE_PATH, path)
 }
 
-export const getNavLink = (nav: string) => {
-  if ((!nav || nav === '/') && BASE_PATH) {
-    return pathJoin(BASE_PATH, '') + '/'
-  }
+type Locale = 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
 
-  return pathJoin(BASE_PATH, nav)
+const localePrefix = (locale: Locale = 'ja') =>
+  locale === 'ja' ? '' : `/${locale.toLowerCase()}`
+
+export const getNavLink = (nav: string, locale: Locale = 'ja') => {
+  const prefix = localePrefix(locale)
+  const localizedNav = !nav || nav === '/' ? `${prefix}/` : `${prefix}${nav}`
+  return pathJoin(BASE_PATH, localizedNav)
 }
 
-export const getPostLink = (slug: string) => {
-  return pathJoin(BASE_PATH, `/posts/${slug}`)
+export const getPostLink = (slug: string, locale: Locale = 'ja') => {
+  return pathJoin(BASE_PATH, `${localePrefix(locale)}/posts/${slug}`)
 }
 
-export const getTagLink = (tag: string) => {
-  return pathJoin(BASE_PATH, `/posts/tag/${encodeURIComponent(tag)}`)
+export const getTagLink = (tag: string, locale: Locale = 'ja') => {
+  return pathJoin(BASE_PATH, `${localePrefix(locale)}/posts/tag/${encodeURIComponent(tag)}`)
 }
 
-export const getPageLink = (page: number, tag: string) => {
+export const getPageLink = (page: number, tag: string, locale: Locale = 'ja') => {
   if (page === 1) {
-    return tag ? getTagLink(tag) : pathJoin(BASE_PATH, '/')
+    return tag ? getTagLink(tag, locale) : getNavLink('/', locale)
   }
   return tag
     ? pathJoin(
         BASE_PATH,
-        `/posts/tag/${encodeURIComponent(tag)}/page/${page.toString()}`
+        `${localePrefix(locale)}/posts/tag/${encodeURIComponent(tag)}/page/${page.toString()}`
       )
-    : pathJoin(BASE_PATH, `/posts/page/${page.toString()}`)
+    : pathJoin(BASE_PATH, `${localePrefix(locale)}/posts/page/${page.toString()}`)
 }
 
 export const getDateStr = (date: string) => {

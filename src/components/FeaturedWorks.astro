@@ -1,0 +1,213 @@
+---
+interface Props {
+  slides: { title: string; src: string }[]
+  worksHref: string
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
+}
+
+const { slides, worksHref, locale = 'ja' } = Astro.props
+const labels = {
+  ja: { featured: '注目の作品', all: 'すべての作品', controls: 'スライドショー操作', previous: '前の作品', next: '次の作品', pause: '一時停止', play: '再生' },
+  en: { featured: 'Featured works', all: 'View all works', controls: 'Slideshow controls', previous: 'Previous work', next: 'Next work', pause: 'Pause', play: 'Play' },
+  'zh-Hant': { featured: '精選作品', all: '查看所有作品', controls: '輪播控制', previous: '上一件作品', next: '下一件作品', pause: '暫停', play: '播放' },
+  'zh-Hans': { featured: '精选作品', all: '查看所有作品', controls: '轮播控制', previous: '上一件作品', next: '下一件作品', pause: '暂停', play: '播放' },
+}[locale]
+---
+
+{slides.length > 0 && (
+  <section class="featured-works" aria-label={labels.featured} data-featured-works>
+    <div class="slides">
+      {slides.map(({ title, src }, index) => (
+        <figure data-slide class:list={{ current: index === 0 }} aria-hidden={index !== 0 ? 'true' : undefined}>
+          <img
+            src={src}
+            alt={title}
+            loading={index === 0 ? 'eager' : 'lazy'}
+            fetchpriority={index === 0 ? 'high' : undefined}
+          />
+
+        </figure>
+      ))}
+    </div>
+    <div class="actions">
+      <a href={worksHref}>{labels.all} <span aria-hidden="true">→</span></a>
+      {slides.length > 1 && (
+        <div class="controls" role="group" aria-label={labels.controls} data-controls data-pause={labels.pause} data-play={labels.play} hidden>
+          <button type="button" aria-label={labels.previous} data-previous>←</button>
+          <button type="button" data-toggle>{labels.pause}</button>
+          <button type="button" aria-label={labels.next} data-next>→</button>
+        </div>
+      )}
+    </div>
+  </section>
+)}
+
+<script>
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+  const setupFeaturedWorks = () => {
+  for (const gallery of document.querySelectorAll<HTMLElement>('[data-featured-works]')) {
+    if (gallery.dataset.slideshowReady === 'true') continue
+    gallery.dataset.slideshowReady = 'true'
+    const controls = gallery.querySelector<HTMLElement>('[data-controls]')
+    const toggle = controls?.querySelector<HTMLButtonElement>('[data-toggle]')
+    if (!controls || !toggle) continue
+
+    const slides = Array.from(gallery.querySelectorAll<HTMLElement>('[data-slide]'))
+    for (const slide of slides.slice(1)) {
+      const image = slide.querySelector<HTMLImageElement>('img')
+      if (image) {
+        image.loading = 'eager'
+        image.decoding = 'async'
+      }
+    }
+    let current = 0
+    let playing = true
+    let changing = false
+    let timer: number | undefined
+
+    const schedule = () => {
+      window.clearTimeout(timer)
+      if (playing && !document.hidden && !changing) {
+        timer = window.setTimeout(() => void changeSlide(1), 5000)
+      }
+    }
+
+    async function changeSlide(direction: number) {
+      if (changing) return
+      changing = true
+      window.clearTimeout(timer)
+
+      try {
+        for (let step = 1; step < slides.length; step++) {
+          const nextIndex = (current + direction * step + slides.length) % slides.length
+          const next = slides[nextIndex]
+          const image = next.querySelector('img')
+          if (!image) continue
+
+          const previous = slides[current]
+          next.classList.add('incoming')
+          next.removeAttribute('aria-hidden')
+          previous.setAttribute('aria-hidden', 'true')
+
+          if (!reducedMotion.matches && !document.hidden) {
+            await new Promise((resolve) => window.setTimeout(resolve, 1600))
+          }
+
+          previous.classList.remove('current')
+          next.classList.replace('incoming', 'current')
+          current = nextIndex
+          break
+        }
+      } finally {
+        changing = false
+        schedule()
+      }
+    }
+
+    const setPlaying = (value: boolean) => {
+      playing = value
+      toggle.textContent = playing ? controls.dataset.pause ?? '' : controls.dataset.play ?? ''
+      schedule()
+    }
+
+    toggle.addEventListener('click', () => setPlaying(!playing))
+    controls.querySelector('[data-previous]')?.addEventListener('click', () => void changeSlide(-1))
+    controls.querySelector('[data-next]')?.addEventListener('click', () => void changeSlide(1))
+    document.addEventListener('visibilitychange', schedule)
+    controls.hidden = false
+    setPlaying(playing)
+  }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupFeaturedWorks, { once: true })
+  } else {
+    setupFeaturedWorks()
+  }
+</script>
+
+<style>
+  .featured-works {
+    margin-block-end: clamp(2rem, 5vw, 4rem);
+  }
+
+  .slides {
+    position: relative;
+    block-size: min(62vw, 68svh, 42rem);
+  }
+
+  figure {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    background: var(--bg);
+  }
+
+  figure.current,
+  figure.incoming {
+    visibility: visible;
+  }
+
+  figure.incoming {
+    z-index: 1;
+    animation: slide-fade-in 1600ms ease-in-out both;
+  }
+
+  @keyframes slide-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 0.25rem;
+  }
+
+  .actions a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    gap: 0.4rem;
+    color: var(--fg);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+
+  .actions a:hover,
+  button:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .controls:not([hidden]) {
+    display: flex;
+  }
+
+  button {
+    min-width: 2.75rem;
+    padding: 0 0.5rem;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  @media (max-width: 640px) {
+    .slides {
+      block-size: min(110vw, 68svh);
+    }
+  }
+</style>

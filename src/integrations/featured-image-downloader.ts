@@ -21,7 +21,8 @@ export default (): AstroIntegration => ({
             return Promise.resolve()
           }
 
-          return downloadFile(url)
+          const isWork = post.Tags?.some((tag) => tag.name === 'Works') ?? false
+          return downloadFile(url, isWork)
         })
       )
     },
