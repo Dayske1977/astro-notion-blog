@@ -20,18 +20,18 @@ const title = { ja: 'Works', en: 'Works', 'zh-Hant': '作品', 'zh-Hans': '作�
     {posts.map((post, index) => {
       const src = getWorkImageSrc(post.FeaturedImage)
       return (
-        <a href={getPostLink(post.Slug, locale)} aria-label={post.Title}>
+        <a href={getPostLink(post.Slug, locale)} aria-label={post.Titles?.[locale] || post.Title}>
           {src ? (
             <img src={src} alt="" loading={index < 3 ? 'eager' : 'lazy'} decoding="async" />
           ) : (
-            <span>View work</span>
+            <span>{locale === 'ja' ? '作品を見る' : locale === 'en' ? 'View work' : '查看作品'}</span>
           )}
         </a>
       )
     })}
   </div>
   {numberOfPages > 1 && (
-    <nav aria-label="Works pages">
+    <nav aria-label={locale === 'ja' ? '作品ページ' : locale === 'en' ? 'Works pages' : '作品分页'}>
       <Pagination tag="Works" currentPage={currentPage} numberOfPages={numberOfPages} locale={locale} />
     </nav>
   )}
