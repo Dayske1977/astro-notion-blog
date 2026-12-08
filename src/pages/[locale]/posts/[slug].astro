@@ -1,0 +1,132 @@
+---
+import * as interfaces from '../../lib/interfaces.ts'
+import {
+  getAllPosts,
+  getPostBySlug,
+  getBlock,
+  getAllBlocksByBlockId,
+  downloadFile,
+} from '../../lib/notion/client.ts'
+import {
+  getPostLink,
+  filePath,
+  extractTargetBlocks,
+} from '../../lib/blog-helpers.ts'
+import Layout from '../../layouts/Layout.astro'
+import ArtistCV from '../../components/ArtistCV.astro'
+import ExhibitionPage from '../../components/ExhibitionPage.astro'
+import ContactPage from '../../components/ContactPage.astro'
+import WorkDetail from '../../components/WorkDetail.astro'
+import PostTags from '../../components/PostTags.astro'
+import PostTitle from '../../components/PostTitle.astro'
+import PostBody from '../../components/PostBody.astro'
+import PostRelativeLink from '../../components/PostRelativeLink.astro'
+import styles from '../../styles/blog.module.css'
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts()
+  return ['en', 'zh-hant', 'zh-hans'].flatMap((locale) => posts.map((post: interfaces.Post) => ({ params: { locale, slug: post.Slug } })))
+}
+
+const { slug, locale: localeParam } = Astro.params
+const locale = localeParam === 'zh-hant' ? 'zh-Hant' : localeParam === 'zh-hans' ? 'zh-Hans' : 'en'
+
+const post = await getPostBySlug(slug)
+if (!post) {
+  throw new Error(`Post not found. slug: ${slug}`)
+}
+
+const [blocks, allPosts] = await Promise.all([
+  getAllBlocksByBlockId(post.PageId),
+  getAllPosts(),
+])
+
+const imageBlocks = extractTargetBlocks('image', blocks)
+const fileAttachedBlocks = imageBlocks
+  .concat(extractTargetBlocks('file', blocks))
+  .filter((block) => {
+    if (!block) {
+      return false
+    }
+    const imageOrFile = block.Image || block.File
+    return imageOrFile && imageOrFile.File && imageOrFile.File.Url
+  })
+
+// Download files
+await Promise.all(
+  fileAttachedBlocks
+    .map(async (block) => {
+      const expiryTime = (block.Image || block.File).File.ExpiryTime
+      if (Date.parse(expiryTime) > Date.now()) {
+        return Promise.resolve(block)
+      }
+      return getBlock(block.Id)
+    })
+    .map((promise) =>
+      promise.then((block) => {
+        let url!: URL
+        try {
+          url = new URL((block.Image || block.File).File.Url)
+        } catch {
+          console.log('Invalid file URL: ', (block.Image || block.File)?.File?.Url)
+          return Promise.reject()
+        }
+        return Promise.resolve(url)
+      })
+    )
+    .map((promise) => promise.then(downloadFile))
+)
+
+const isWork = post.Tags.some((tag) => tag.name === 'Works')
+const relatedPosts = isWork
+  ? allPosts.filter((entry) => entry.Tags.some((tag) => tag.name === 'Works'))
+  : allPosts
+const currentPostIndex = relatedPosts.findIndex((entry) => entry.Slug === slug)
+const prevPost = relatedPosts[currentPostIndex + 1]
+const nextPost = relatedPosts[currentPostIndex - 1]
+
+let ogImage = ''
+if (post.FeaturedImage && post.FeaturedImage.Url) {
+  ogImage = new URL(filePath(new URL(post.FeaturedImage.Url)), Astro.site).toString()
+}
+---
+
+<Layout
+  title={(post.Titles?.[locale] || post.Title)}
+  description={post.Excerpt}
+  path={getPostLink(post.Slug, locale)}
+  locale={locale}
+  ogImage={ogImage}
+>
+  <div slot="main">
+    {isWork ? (
+      <WorkDetail
+        post={post}
+        blocks={blocks}
+        locale={locale}
+        hasBodyImages={imageBlocks.some(({ Image }) => !!(Image?.File?.Url || Image?.External?.Url))}
+        previous={nextPost}
+        next={prevPost}
+      />
+    ) : post.Slug === 'contact' ? (
+      <ContactPage title={post.Title} blocks={blocks} locale={locale} />
+    ) : post.Slug === 'exhibition' ? (
+      <ExhibitionPage title={post.Title} blocks={blocks} locale={locale} />
+    ) : post.Slug === 'cv' ? (
+      <ArtistCV title={post.Title} blocks={blocks} locale={locale} />
+    ) : (
+      <div class={styles.main}>
+        <div class={styles.post}>
+          <PostTags post={post} />
+          <PostTitle post={post} enableLink={false} />
+          <PostBody blocks={blocks} />
+          <PostTags post={post} />
+
+          <footer>
+            <PostRelativeLink prevPost={prevPost} nextPost={nextPost} />
+          </footer>
+        </div>
+      </div>
+    )}
+  </div>
+</Layout>
