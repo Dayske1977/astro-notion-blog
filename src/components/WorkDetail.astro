@@ -128,8 +128,12 @@ const year = post.Date.slice(0, 4)
   .work-body :global(figure.image img) {
     width: auto;
     max-width: 100%;
-    max-height: min(70svh, 44rem);
+    max-height: min(52svh, 34rem);
     object-fit: contain;
+  }
+
+  .work-body :global(figure.image:first-of-type img) {
+    max-height: min(70svh, 44rem);
   }
 
   .fallback-image {
@@ -170,6 +174,10 @@ const year = post.Date.slice(0, 4)
     }
 
     .work-body :global(figure.image img) {
+      max-height: 45svh;
+    }
+
+    .work-body :global(figure.image:first-of-type img) {
       max-height: 60svh;
     }
   }
