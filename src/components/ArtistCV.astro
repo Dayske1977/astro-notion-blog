@@ -15,8 +15,11 @@ const sectionLabels = {
   'zh-Hant': { statement: '藝術家聲明', biography: '藝術家簡介' },
   'zh-Hans': { statement: '艺术家声明', biography: '艺术家简介' },
 }[locale]
+const normalizeToggleText = (text: string) =>
+  text.normalize('NFKC').replace(/[\u2018\u2019]/g, "'").toLocaleLowerCase()
 const toggleText = (block: Block) => block.Toggle?.RichTexts.map((text) => text.PlainText).join('') ?? ''
-const findToggle = (term: string) => blocks.find((block) => block.Type === 'toggle' && toggleText(block).toLowerCase().includes(term.toLowerCase()))
+const findToggle = (term: string) =>
+  blocks.find((block) => block.Type === 'toggle' && normalizeToggleText(toggleText(block)).includes(normalizeToggleText(term)))
 const statement = locale === 'en'
   ? findToggle('Artist’s Statement')
   : locale === 'zh-Hant'
