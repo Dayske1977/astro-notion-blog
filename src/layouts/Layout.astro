@@ -237,7 +237,12 @@ const languageHref = (code: string) => {
           </nav>
           <details class="mobile-menu">
             <summary aria-label="Menu" aria-controls="mobile-navigation" aria-expanded="false">
-              <span class="menu-icon" aria-hidden="true"></span>
+              <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <line class="menu-line menu-line-top" x1="4" y1="6" x2="20" y2="6" />
+                <line class="menu-line menu-line-middle" x1="4" y1="12" x2="20" y2="12" />
+                <line class="menu-line menu-line-bottom" x1="4" y1="18" x2="20" y2="18" />
+                <circle class="menu-ring" cx="12" cy="12" r="8" />
+              </svg>
             </summary>
             <nav id="mobile-navigation" aria-label="Main navigation">
               {navigation.map(({ label, href }) => (
@@ -395,69 +400,81 @@ const languageHref = (code: string) => {
     }
 
     .menu-icon {
-      position: relative;
       display: block;
-      width: 1.2rem;
-      height: 1px;
-      background: currentColor;
-      opacity: 1;
-      transform: rotate(0);
-      transition:
-        opacity 240ms ease,
-        transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      width: 1.5rem;
+      height: 1.5rem;
+      overflow: visible;
     }
 
-    .menu-icon::before,
-    .menu-icon::after {
-      position: absolute;
-      inset: 0;
-      content: '';
-      border-top: 1px solid currentColor;
+    .menu-line,
+    .menu-ring {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.35;
+      stroke-linecap: round;
+    }
+
+    .menu-line {
+      transform-box: fill-box;
       transform-origin: center;
+      opacity: 1;
       transition:
-        transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        opacity 260ms ease;
+        transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 240ms ease;
     }
 
-    .menu-icon::before {
-      transform: translateY(-0.35rem);
+    .menu-ring {
+      stroke-dasharray: 50.3;
+      stroke-dashoffset: 50.3;
+      transform: rotate(-90deg);
+      transform-origin: center;
+      transition: stroke-dashoffset 440ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .mobile-menu[open] .menu-line-top {
+      opacity: 0;
+      transform: translate(-2px, -2px) rotate(-45deg) scaleX(0.7);
       transition-delay: 0ms;
     }
 
-    .menu-icon::after {
-      transform: translateY(0.35rem);
-      transition-delay: 100ms;
+    .mobile-menu[open] .menu-line-middle {
+      opacity: 0;
+      transform: rotate(90deg) scaleX(0.7);
+      transition-delay: 80ms;
     }
 
-    .mobile-menu[open] .menu-icon {
+    .mobile-menu[open] .menu-line-bottom {
+      opacity: 0;
+      transform: translate(2px, 2px) rotate(45deg) scaleX(0.7);
+      transition-delay: 160ms;
+    }
+
+    .mobile-menu[open] .menu-ring {
+      stroke-dashoffset: 0;
+      transition-delay: 220ms;
+    }
+
+    .mobile-menu.is-closing .menu-line-top,
+    .mobile-menu.is-closing .menu-line-middle,
+    .mobile-menu.is-closing .menu-line-bottom {
       opacity: 1;
-      transform: rotate(90deg);
-      transition-delay: 280ms;
+      transform: none;
     }
 
-    .mobile-menu[open] .menu-icon::before {
-      transform: rotate(45deg) scaleX(0.7);
+    .mobile-menu.is-closing .menu-line-top {
+      transition-delay: 160ms;
+    }
+
+    .mobile-menu.is-closing .menu-line-middle {
+      transition-delay: 80ms;
+    }
+
+    .mobile-menu.is-closing .menu-line-bottom {
       transition-delay: 0ms;
     }
 
-    .mobile-menu[open] .menu-icon::after {
-      transform: rotate(-45deg) scaleX(0.7);
-      transition-delay: 120ms;
-    }
-
-    .mobile-menu.is-closing .menu-icon {
-      opacity: 1;
-      transform: rotate(0);
-      transition-delay: 0ms;
-    }
-
-    .mobile-menu.is-closing .menu-icon::before {
-      transform: translateY(-0.35rem);
-      transition-delay: 120ms;
-    }
-
-    .mobile-menu.is-closing .menu-icon::after {
-      transform: translateY(0.35rem);
+    .mobile-menu.is-closing .menu-ring {
+      stroke-dashoffset: 50.3;
       transition-delay: 0ms;
     }
 
@@ -486,9 +503,8 @@ const languageHref = (code: string) => {
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .menu-icon,
-      .menu-icon::before,
-      .menu-icon::after {
+      .menu-line,
+      .menu-ring {
         transition: none;
       }
     }
