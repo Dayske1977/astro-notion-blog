@@ -52,7 +52,7 @@ const labels = {
 
     const slides = Array.from(gallery.querySelectorAll<HTMLElement>('[data-slide]'))
     let current = 0
-    let playing = !reducedMotion.matches
+    let playing = true
     let changing = false
     let timer: number | undefined
 
@@ -114,9 +114,6 @@ const labels = {
     toggle.addEventListener('click', () => setPlaying(!playing))
     controls.querySelector('[data-previous]')?.addEventListener('click', () => void changeSlide(-1))
     controls.querySelector('[data-next]')?.addEventListener('click', () => void changeSlide(1))
-    reducedMotion.addEventListener('change', (event) => {
-      if (event.matches) setPlaying(false)
-    })
     document.addEventListener('visibilitychange', schedule)
     controls.hidden = false
     setPlaying(playing)
