@@ -20,7 +20,7 @@ const database = await getDatabase()
 
 const siteTitle = title ? `${title} - ${database.Title}` : database.Title
 const siteDescription = description ? description : database.Description
-const siteURL = new URL(getNavLink(path), Astro.site).toString()
+const siteURL = new URL(getNavLink(path, locale), Astro.site).toString()
 const siteOGImage = new URL(
   getStaticFilePath('/default-og-img.png'),
   Astro.site
@@ -147,7 +147,7 @@ const languageHref = (code: string) => {
     <div class="site">
       <header class="site-header">
         <div class="frame header-inner">
-          <a class="wordmark" href={getNavLink('/')}>FUNAKI Daisuke</a>
+          <a class="wordmark" href={getNavLink('/', locale)}>FUNAKI Daisuke</a>
           <nav class="desktop-nav" aria-label="Main navigation">
             {navigation.map(({ label, href }) => (
               <a href={href} aria-current={currentPath === href ? 'page' : undefined}>
