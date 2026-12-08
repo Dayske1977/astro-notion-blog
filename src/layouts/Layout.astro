@@ -103,7 +103,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '')
         window.addEventListener('wheel', (event) => {
           if (event.ctrlKey || event.shiftKey || event.deltaY === 0 || canScrollInside(event.target, event.deltaY)) return
           const maxY = document.documentElement.scrollHeight - window.innerHeight
-          const nextY = Math.max(0, Math.min(maxY, targetY + event.deltaY))
+          const nextY = Math.max(0, Math.min(maxY, targetY + event.deltaY * 1.5))
           if (nextY === targetY) return
           event.preventDefault()
           targetY = nextY
