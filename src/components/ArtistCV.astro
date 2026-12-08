@@ -41,6 +41,14 @@ const biography = locale === 'en'
     : locale === 'zh-Hans'
       ? findToggle('Biography（简体中文）')
       : undefined
+const japaneseBlocks = blocks.filter((block) => {
+  if (!isToggleBlock(block)) return true
+  const text = normalizeToggleText(toggleText(block))
+  return text !== "artist's statement" &&
+    text !== 'summary of biography' &&
+    !text.includes('繁體中文') &&
+    !text.includes('简体中文')
+})
 ---
 
 <article class="artist-cv">
@@ -48,7 +56,7 @@ const biography = locale === 'en'
     <h1>{locale === 'ja' ? title : 'CV'}</h1>
   </header>
   {locale === 'ja' ? (
-    <div class="cv-body"><PostBody blocks={blocks} /></div>
+    <div class="cv-body"><PostBody blocks={japaneseBlocks} /></div>
   ) : (
     <div class="cv-body localized-cv">
       <section>
