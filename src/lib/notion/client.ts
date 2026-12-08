@@ -991,6 +991,16 @@ function _buildPost(pageObject: responses.PageObject): Post {
     Rank: prop.Rank.number ? prop.Rank.number : 0,
     Material: prop['素材']?.rich_text?.map((text) => text.plain_text).join('').trim(),
     Dimensions: prop['サイズ']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+    Titles: {
+      en: prop['Title EN']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+      'zh-Hant': prop['Title zh-Hant']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+      'zh-Hans': prop['Title zh-Hans']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+    },
+    Materials: {
+      en: prop['Material EN']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+      'zh-Hant': prop['Material zh-Hant']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+      'zh-Hans': prop['Material zh-Hans']?.rich_text?.map((text) => text.plain_text).join('').trim(),
+    },
   }
 
   return post
