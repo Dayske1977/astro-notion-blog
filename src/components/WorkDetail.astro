@@ -126,20 +126,10 @@ const year = post.Date.slice(0, 4)
   }
 
   .work-body :global(figure.image img) {
-    width: auto;
+    display: block;
+    width: 100%;
     max-width: 100%;
-    max-height: min(60svh, 50rem);
-    object-fit: contain;
-  }
-
-  .work-body :global(figure.image:first-of-type img) {
-    height: 50rem;
-    max-height: 50rem;
-  }
-
-  .work-body :global(figure.image:nth-of-type(2) img) {
-    height: 50rem;
-    max-height: 50rem;
+    height: auto;
   }
 
   .fallback-image {
@@ -179,18 +169,5 @@ const year = post.Date.slice(0, 4)
       grid-area: auto;
     }
 
-    .work-body :global(figure.image img) {
-      max-height: 52svh;
-    }
-
-    .work-body :global(figure.image:first-of-type img) {
-      height: 50rem;
-      max-height: 50rem;
-    }
-
-    .work-body :global(figure.image:nth-of-type(2) img) {
-      height: 50rem;
-      max-height: 50rem;
-    }
   }
 </style>
