@@ -5,7 +5,7 @@ import WorkSequence from '../../components/WorkSequence.astro'
 import FeaturedWorks from '../../components/FeaturedWorks.astro'
 import Layout from '../../layouts/Layout.astro'
 
-const locale = Astro.params.locale === 'zh-hant' ? 'zh-Hant' : Astro.params.locale === 'zh-hans' ? 'zh-Hans' : 'en'
+export function getStaticPaths() {\n  return ['en', 'zh-hant', 'zh-hans'].map((locale) => ({ params: { locale } }))\n}\n\nconst locale = Astro.params.locale === 'zh-hant' ? 'zh-Hant' : Astro.params.locale === 'zh-hans' ? 'zh-Hans' : 'en'
 const works = await getPostsByTag('Works', Infinity)
 
 const photographs = works.flatMap((work) => {
