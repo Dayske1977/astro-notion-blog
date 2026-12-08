@@ -392,7 +392,7 @@ export async function getAllTags(): Promise<SelectProperty[]> {
     )
 }
 
-export async function downloadFile(url: URL) {
+export async function downloadFile(url: URL, createThumbnail = false) {
   let res!: AxiosResponse
   try {
     res = await axios({
@@ -428,7 +428,15 @@ export async function downloadFile(url: URL) {
     stream = stream.pipe(rotate)
   }
   try {
-    return pipeline(stream, new ExifTransformer(), writeStream)
+    await pipeline(stream, new ExifTransformer(), writeStream)
+
+    if (createThumbnail && res.headers['content-type']?.startsWith('image/')) {
+      await sharp(filepath)
+        .rotate()
+        .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 78, effort: 4 })
+        .toFile(`${filepath}.thumb.webp`)
+    }
   } catch (err) {
     console.log(err)
     writeStream.end()

@@ -1,6 +1,6 @@
 ---
 import type { Post } from '../lib/interfaces.ts'
-import { getPostLink, getWorkImageSrc } from '../lib/blog-helpers.ts'
+import { getPostLink, getWorkThumbnailSrc } from '../lib/blog-helpers.ts'
 import Pagination from './Pagination.astro'
 
 interface Props {
@@ -18,7 +18,7 @@ const title = { ja: 'Works', en: 'Works', 'zh-Hant': '作品', 'zh-Hans': '作�
   <h1 id="works-title">{title}</h1>
   <div class="works-grid">
     {posts.map((post, index) => {
-      const src = getWorkImageSrc(post.FeaturedImage)
+      const src = getWorkThumbnailSrc(post.FeaturedImage)
       return (
         <a href={getPostLink(post.Slug, locale)} aria-label={post.Titles?.[locale] || post.Title}>
           {src ? (

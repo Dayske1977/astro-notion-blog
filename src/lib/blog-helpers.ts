@@ -27,6 +27,18 @@ export const getWorkImageSrc = (image: FileObject | null): string => {
   }
 }
 
+export const getWorkThumbnailSrc = (image: FileObject | null): string => {
+  if (!image?.Url) return ''
+
+  try {
+    const url = new URL(image.Url)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return ''
+    return import.meta.env.DEV ? url.href : `${filePath(url)}.thumb.webp`
+  } catch {
+    return ''
+  }
+}
+
 export const extractTargetBlocks = (
   blockType: string,
   blocks: Block[]
