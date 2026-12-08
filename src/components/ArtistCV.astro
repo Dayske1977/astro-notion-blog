@@ -17,9 +17,16 @@ const sectionLabels = {
 }[locale]
 const normalizeToggleText = (text: string) =>
   text.normalize('NFKC').replace(/[\u2018\u2019]/g, "'").toLocaleLowerCase()
-const toggleText = (block: Block) => block.Toggle?.RichTexts.map((text) => text.PlainText).join('') ?? ''
+const toggleText = (block: Block) =>
+  (block.Toggle?.RichTexts ?? block.Heading2?.RichTexts ?? [])
+    .map((text) => text.PlainText || text.Text?.Content || '')
+    .join('')
+const isToggleBlock = (block: Block) =>
+  block.Type === 'toggle' || (block.Type === 'heading_2' && block.Heading2?.IsToggleable)
+const toggleChildren = (block: Block | undefined) =>
+  block?.Toggle?.Children ?? block?.Heading2?.Children ?? []
 const findToggle = (term: string) =>
-  blocks.find((block) => block.Type === 'toggle' && normalizeToggleText(toggleText(block)).includes(normalizeToggleText(term)))
+  blocks.find((block) => isToggleBlock(block) && normalizeToggleText(toggleText(block)).includes(normalizeToggleText(term)))
 const statement = locale === 'en'
   ? findToggle('Artist’s Statement')
   : locale === 'zh-Hant'
@@ -30,9 +37,9 @@ const statement = locale === 'en'
 const biography = locale === 'en'
   ? findToggle('Summary of Biography')
   : locale === 'zh-Hant'
-    ? blocks.find((block) => block.Type === 'toggle' && toggleText(block).includes('Biography（繁體中文）'))
+    ? findToggle('Biography（繁體中文）')
     : locale === 'zh-Hans'
-      ? blocks.find((block) => block.Type === 'toggle' && toggleText(block).includes('Biography（简体中文）'))
+      ? findToggle('Biography（简体中文）')
       : undefined
 ---
 
@@ -46,11 +53,11 @@ const biography = locale === 'en'
     <div class="cv-body localized-cv">
       <section>
         <h2>{sectionLabels.statement}</h2>
-        {statement?.Toggle?.Children && <PostBody blocks={statement.Toggle.Children} />}
+        {statement && <PostBody blocks={toggleChildren(statement)} />}
       </section>
       <section>
         <h2>{sectionLabels.biography}</h2>
-        {biography?.Toggle?.Children && <PostBody blocks={biography.Toggle.Children} />}
+        {biography && <PostBody blocks={toggleChildren(biography)} />}
       </section>
     </div>
   )}
