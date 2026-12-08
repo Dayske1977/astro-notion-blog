@@ -2,6 +2,7 @@
 import { PUBLIC_GA_TRACKING_ID, ENABLE_LIGHTBOX } from '../server-constants.ts'
 import { getDatabase } from '../lib/notion/client.ts'
 import { getNavLink, getStaticFilePath } from '../lib/blog-helpers.ts'
+import { BASE_PATH } from '../server-constants.ts'
 import '../styles/syntax-coloring.css'
 import GoogleAnalytics from '../components/GoogleAnalytics.astro'
 
@@ -10,9 +11,10 @@ export interface Props {
   description?: string
   path?: string
   ogImage?: string
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
 }
 
-const { title = '', description = '', path = '/', ogImage = '' } = Astro.props
+const { title = '', description = '', path = '/', ogImage = '', locale = 'ja' } = Astro.props
 
 const database = await getDatabase()
 
@@ -24,17 +26,41 @@ const siteOGImage = new URL(
   Astro.site
 )
 
-const navigation = [
-  { label: 'Works', href: getNavLink('/posts/tag/Works') },
-  { label: 'CV', href: getNavLink('/posts/cv') },
-  { label: 'Exhibition', href: getNavLink('/posts/exhibition') },
-  { label: 'Contact', href: getNavLink('/posts/contact') },
-]
+const navLabels = {
+  ja: ['Works', 'CV', 'Exhibition', 'Contact'],
+  en: ['Works', 'CV', 'Exhibition', 'Contact'],
+  'zh-Hant': ['作品', 'CV', '展覽', '聯絡'],
+  'zh-Hans': ['作品', 'CV', '展览', '联系'],
+}[locale]
+const navPaths = ['/posts/tag/Works', '/posts/cv', '/posts/exhibition', '/posts/contact']
+const navigation = navPaths.map((path, index) => ({
+  label: navLabels[index],
+  href: getNavLink(path, locale),
+}))
 const currentPath = Astro.url.pathname.replace(/\/$/, '')
+const htmlLang = locale === 'zh-Hant' ? 'zh-Hant' : locale === 'zh-Hans' ? 'zh-Hans' : locale
+const localeCodes = ['en', 'zh-hant', 'zh-hans']
+let routePath = Astro.url.pathname.slice(BASE_PATH.length) || '/'
+const routeSegments = routePath.split('/').filter(Boolean)
+if (localeCodes.includes(routeSegments[0]?.toLowerCase())) {
+  routeSegments.shift()
+  routePath = routeSegments.length ? `/${routeSegments.join('/')}` : '/'
+}
+const languageOptions = [
+  { code: 'ja', label: '日本語' },
+  { code: 'en', label: 'English' },
+  { code: 'zh-Hant', label: '繁體中文' },
+  { code: 'zh-Hans', label: '简体中文' },
+]
+const languageHref = (code: string) => {
+  const prefix = code === 'ja' ? '' : `/${code.toLowerCase()}`
+  const suffix = routePath === '/' ? '/' : routePath
+  return `${BASE_PATH}${prefix}${suffix}`
+}
 ---
 
 <!DOCTYPE html>
-<html lang="en" prefix="og: https://ogp.me/ns#">
+<html lang={htmlLang} prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -129,6 +155,11 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '')
               </a>
             ))}
           </nav>
+          <nav class="language-switch" aria-label="Language">
+            {languageOptions.map(({ code, label }) => (
+              <a href={languageHref(code)} lang={code} aria-current={locale === code ? 'page' : undefined}>{label}</a>
+            ))}
+          </nav>
           <details class="mobile-menu">
             <summary aria-label="Menu">
               <span class="menu-icon" aria-hidden="true"></span>
@@ -139,6 +170,11 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '')
                   {label}
                 </a>
               ))}
+              <div class="language-switch" aria-label="Language">
+                {languageOptions.map(({ code, label }) => (
+                  <a href={languageHref(code)} lang={code} aria-current={locale === code ? 'page' : undefined}>{label}</a>
+                ))}
+              </div>
             </nav>
           </details>
         </div>
@@ -203,6 +239,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '')
   }
 
   .desktop-nav,
+  .language-switch,
   .site-footer nav {
     display: flex;
     flex-wrap: wrap;
@@ -217,6 +254,9 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '')
     color: inherit;
     font-size: 0.875rem;
   }
+
+  .language-switch a { white-space: nowrap; }
+  .language-switch a[aria-current="page"] { color: #222; text-decoration: underline; text-underline-offset: 0.3em; }
 
   .site-header nav a[aria-current="page"],
   .site-header a:hover,
