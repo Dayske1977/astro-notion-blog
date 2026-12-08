@@ -7,18 +7,20 @@ interface Props {
   posts: Post[]
   currentPage: number
   numberOfPages: number
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
 }
 
-const { posts, currentPage, numberOfPages } = Astro.props
+const { posts, currentPage, numberOfPages, locale = 'ja' } = Astro.props
+const title = { ja: 'Works', en: 'Works', 'zh-Hant': '作品', 'zh-Hans': '作品' }[locale]
 ---
 
 <section aria-labelledby="works-title">
-  <h1 id="works-title">Works</h1>
+  <h1 id="works-title">{title}</h1>
   <div class="works-grid">
     {posts.map((post, index) => {
       const src = getWorkImageSrc(post.FeaturedImage)
       return (
-        <a href={getPostLink(post.Slug)} aria-label={post.Title}>
+        <a href={getPostLink(post.Slug, locale)} aria-label={post.Title}>
           {src ? (
             <img src={src} alt="" loading={index < 3 ? 'eager' : 'lazy'} decoding="async" />
           ) : (
@@ -30,7 +32,7 @@ const { posts, currentPage, numberOfPages } = Astro.props
   </div>
   {numberOfPages > 1 && (
     <nav aria-label="Works pages">
-      <Pagination tag="Works" currentPage={currentPage} numberOfPages={numberOfPages} />
+      <Pagination tag="Works" currentPage={currentPage} numberOfPages={numberOfPages} locale={locale} />
     </nav>
   )}
   <script is:inline>
