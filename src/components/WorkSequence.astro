@@ -1,13 +1,14 @@
 ---
 interface Props {
   photographs: { title: string; src: string; href: string }[]
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
 }
 
-const { photographs } = Astro.props
+const { photographs, locale = 'ja' } = Astro.props
 ---
 
 {photographs.length > 0 && (
-  <section class="work-sequence" aria-label="Selected works">
+  <section class="work-sequence" aria-label={locale === 'ja' ? '作品' : locale === 'en' ? 'Selected works' : '精选作品'}>
     {photographs.map(({ title, src, href }) => (
       <a href={href} data-work-reveal>
         <img src={src} alt={title} loading="lazy" decoding="async" />
