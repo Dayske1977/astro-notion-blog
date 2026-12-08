@@ -45,7 +45,10 @@ const labels = {
 <script>
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
+  const setupFeaturedWorks = () => {
   for (const gallery of document.querySelectorAll<HTMLElement>('[data-featured-works]')) {
+    if (gallery.dataset.slideshowReady === 'true') continue
+    gallery.dataset.slideshowReady = 'true'
     const controls = gallery.querySelector<HTMLElement>('[data-controls]')
     const toggle = controls?.querySelector<HTMLButtonElement>('[data-toggle]')
     if (!controls || !toggle) continue
@@ -117,6 +120,13 @@ const labels = {
     document.addEventListener('visibilitychange', schedule)
     controls.hidden = false
     setPlaying(playing)
+  }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupFeaturedWorks, { once: true })
+  } else {
+    setupFeaturedWorks()
   }
 </script>
 
