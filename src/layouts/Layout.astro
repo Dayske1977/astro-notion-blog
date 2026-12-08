@@ -90,7 +90,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '')
         }
 
         const animateScroll = () => {
-          currentY += (targetY - currentY) * 0.06
+          currentY += (targetY - currentY) * 0.14
           if (Math.abs(targetY - currentY) < 0.5) {
             currentY = targetY
             frame = 0
@@ -103,7 +103,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '')
         window.addEventListener('wheel', (event) => {
           if (event.ctrlKey || event.shiftKey || event.deltaY === 0 || canScrollInside(event.target, event.deltaY)) return
           const maxY = document.documentElement.scrollHeight - window.innerHeight
-          const nextY = Math.max(0, Math.min(maxY, targetY + event.deltaY * 0.5))
+          const nextY = Math.max(0, Math.min(maxY, targetY + event.deltaY))
           if (nextY === targetY) return
           event.preventDefault()
           targetY = nextY
