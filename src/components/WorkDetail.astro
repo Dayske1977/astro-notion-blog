@@ -9,30 +9,39 @@ interface Props {
   hasBodyImages: boolean
   previous?: Post
   next?: Post
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
 }
 
-const { post, blocks, hasBodyImages, previous, next } = Astro.props
-const worksHref = getTagLink('Works')
+const { post, blocks, hasBodyImages, previous, next, locale = 'ja' } = Astro.props
+const worksHref = getTagLink('Works', locale)
+const title = post.Titles?.[locale] || post.Title
+const material = post.Materials?.[locale] || post.Material
+const labels = {
+  ja: { year: '制作年', materials: '素材', dimensions: 'サイズ', allWorks: '作品一覧へ', previous: '前の作品', next: '次の作品' },
+  en: { year: 'Year', materials: 'Materials', dimensions: 'Dimensions', allWorks: 'All works', previous: 'Previous work', next: 'Next work' },
+  'zh-Hant': { year: '年份', materials: '媒材', dimensions: '尺寸', allWorks: '所有作品', previous: '上一件作品', next: '下一件作品' },
+  'zh-Hans': { year: '年份', materials: '材料', dimensions: '尺寸', allWorks: '所有作品', previous: '上一件作品', next: '下一件作品' },
+}[locale]
 const fallbackImage = hasBodyImages ? '' : getWorkImageSrc(post.FeaturedImage)
 const year = post.Date.slice(0, 4)
 ---
 
 <article>
-  <a class="back" href={worksHref}>← All works</a>
+  <a class="back" href={worksHref}>← {labels.allWorks}</a>
   <div class="work-layout">
     <header>
-      <h1>{post.Title}</h1>
+      <h1>{title}</h1>
       {(year || post.Material || post.Dimensions) && (
         <dl>
-          {year && <div><dt>Year</dt><dd>{year}</dd></div>}
-          {post.Material && <div><dt>Materials</dt><dd>{post.Material}</dd></div>}
-          {post.Dimensions && <div><dt>Dimensions</dt><dd>{post.Dimensions}</dd></div>}
+          {year && <div><dt>{labels.year}</dt><dd>{year}</dd></div>}
+          {material && <div><dt>{labels.materials}</dt><dd>{material}</dd></div>}
+          {post.Dimensions && <div><dt>{labels.dimensions}</dt><dd>{post.Dimensions}</dd></div>}
         </dl>
       )}
     </header>
 
     <div class="work-body">
-      {fallbackImage && <img class="fallback-image" src={fallbackImage} alt={post.Title} />}
+      {fallbackImage && <img class="fallback-image" src={fallbackImage} alt={title} />}
       <PostBody blocks={blocks} />
     </div>
   </div>
@@ -40,15 +49,15 @@ const year = post.Date.slice(0, 4)
   {(previous || next) && (
     <nav aria-label="More works">
       {previous && (
-        <a href={getPostLink(previous.Slug)}>
-          <span>← Previous work</span>
-          {previous.Title}
+        <a href={getPostLink(previous.Slug, locale)}>
+          <span>← {labels.previous}</span>
+          {previous.Titles?.[locale] || previous.Title}
         </a>
       )}
       {next && (
-        <a class="next" href={getPostLink(next.Slug)}>
-          <span>Next work →</span>
-          {next.Title}
+        <a class="next" href={getPostLink(next.Slug, locale)}>
+          <span>{labels.next} →</span>
+          {next.Titles?.[locale] || next.Title}
         </a>
       )}
     </nav>
