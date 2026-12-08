@@ -94,7 +94,7 @@ if (post.FeaturedImage && post.FeaturedImage.Url) {
 <Layout
   title={(post.Titles?.[locale] || post.Title)}
   description={post.Excerpt}
-  path={getPostLink(post.Slug, locale)}
+  path={getPostLink(post.Slug)}
   locale={locale}
   ogImage={ogImage}
 >
