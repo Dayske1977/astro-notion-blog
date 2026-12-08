@@ -32,7 +32,7 @@ const labels = {
     <div class="actions">
       <a href={worksHref}>{labels.all} <span aria-hidden="true">→</span></a>
       {slides.length > 1 && (
-        <div class="controls" role="group" aria-label={labels.controls} data-controls hidden>
+        <div class="controls" role="group" aria-label={labels.controls} data-controls data-pause={labels.pause} data-play={labels.play} hidden>
           <button type="button" aria-label={labels.previous} data-previous>←</button>
           <button type="button" data-toggle>{labels.pause}</button>
           <button type="button" aria-label={labels.next} data-next>→</button>
@@ -109,7 +109,7 @@ const labels = {
 
     const setPlaying = (value: boolean) => {
       playing = value
-      toggle.textContent = playing ? labels.pause : labels.play
+      toggle.textContent = playing ? controls.dataset.pause ?? '' : controls.dataset.play ?? ''
       schedule()
     }
 
