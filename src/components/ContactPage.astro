@@ -13,7 +13,7 @@ const { title, blocks } = Astro.props
 <article class="contact-page">
   <h1>{title}</h1>
   <div class="contact-content">
-    <p class="intro">For inquiries, please contact me by email or phone.</p>
+    <p class="intro">お問い合わせは、メールまたはお電話でご連絡ください。</p>
     <div class="contact-body">
       <PostBody blocks={blocks} />
     </div>
@@ -71,10 +71,7 @@ const { title, blocks } = Astro.props
   }
 
   .contact-body :global(p) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    align-items: baseline;
+    display: block;
     min-height: 0;
     margin: 0;
     padding-block: 0.6rem;
