@@ -5,19 +5,52 @@ import PostBody from './PostBody.astro'
 interface Props {
   title: string
   blocks: Block[]
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
 }
 
-const { title, blocks } = Astro.props
+const { title, blocks, locale = 'ja' } = Astro.props
+const sectionLabels = {
+  ja: { statement: 'ステートメント', biography: 'バイオグラフィ' },
+  en: { statement: 'Artist’s Statement', biography: 'Biography' },
+  'zh-Hant': { statement: '藝術家聲明', biography: '藝術家簡介' },
+  'zh-Hans': { statement: '艺术家声明', biography: '艺术家简介' },
+}[locale]
+const toggleText = (block: Block) => block.Toggle?.RichTexts.map((text) => text.PlainText).join('') ?? ''
+const findToggle = (term: string) => blocks.find((block) => block.Type === 'toggle' && toggleText(block).toLowerCase().includes(term.toLowerCase()))
+const statement = locale === 'en'
+  ? findToggle('Artist’s Statement')
+  : locale === 'zh-Hant'
+    ? findToggle('繁體中文')
+    : locale === 'zh-Hans'
+      ? findToggle('简体中文')
+      : undefined
+const biography = locale === 'en'
+  ? findToggle('Summary of Biography')
+  : locale === 'zh-Hant'
+    ? blocks.find((block) => block.Type === 'toggle' && toggleText(block).includes('Biography（繁體中文）'))
+    : locale === 'zh-Hans'
+      ? blocks.find((block) => block.Type === 'toggle' && toggleText(block).includes('Biography（简体中文）'))
+      : undefined
 ---
 
 <article class="artist-cv">
   <header class="cv-heading">
-    <h1>{title}</h1>
+    <h1>{locale === 'ja' ? title : 'CV'}</h1>
   </header>
-
-  <div class="cv-body">
-    <PostBody blocks={blocks} />
-  </div>
+  {locale === 'ja' ? (
+    <div class="cv-body"><PostBody blocks={blocks} /></div>
+  ) : (
+    <div class="cv-body localized-cv">
+      <section>
+        <h2>{sectionLabels.statement}</h2>
+        {statement?.Toggle?.Children && <PostBody blocks={statement.Toggle.Children} />}
+      </section>
+      <section>
+        <h2>{sectionLabels.biography}</h2>
+        {biography?.Toggle?.Children && <PostBody blocks={biography.Toggle.Children} />}
+      </section>
+    </div>
+  )}
 </article>
 
 <style>
