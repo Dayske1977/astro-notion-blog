@@ -36,7 +36,7 @@ if (!post) {
   throw new Error(`Post not found. slug: ${slug}`)
 }
 
-const [blocks, allPosts] = await Promise.all([
+const pageTitle = slug === 'exhibition'\n  ? ({ en: 'Exhibition', 'zh-Hant': '展覽', 'zh-Hans': '展览' }[locale])\n  : slug === 'contact'\n    ? ({ en: 'Contact', 'zh-Hant': '聯絡', 'zh-Hans': '联系' }[locale])\n    : post.Titles?.[locale] || post.Title\n\nconst [blocks, allPosts] = await Promise.all([
   getAllBlocksByBlockId(post.PageId),
   getAllPosts(),
 ])
@@ -92,7 +92,7 @@ if (post.FeaturedImage && post.FeaturedImage.Url) {
 ---
 
 <Layout
-  title={(post.Titles?.[locale] || post.Title)}
+  title={pageTitle}
   description={post.Excerpt}
   path={getPostLink(post.Slug)}
   locale={locale}
