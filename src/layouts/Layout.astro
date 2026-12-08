@@ -151,37 +151,43 @@ const languageHref = (code: string) => {
 
       if (mobileMenu && mobileMenuSummary && mobileMenuNav) {
         let menuAnimation
+        let isClosing = false
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-        mobileMenu.addEventListener('toggle', () => {
-          mobileMenuSummary.setAttribute('aria-expanded', String(mobileMenu.open))
-          if (!mobileMenu.open) return
-
-          mobileMenu.classList.remove('is-closing')
-          menuAnimation?.cancel()
-          if (!reduceMotion.matches) {
-            menuAnimation = mobileMenuNav.animate(
-              [
-                { opacity: 0, clipPath: 'inset(0 0 100%)', transform: 'translateY(-0.4rem)' },
-                { opacity: 1, clipPath: 'inset(0)', transform: 'translateY(0)' },
-              ],
-              { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'both' }
-            )
-          }
-        })
+        const setMenuOpen = (open) => {
+          mobileMenu.open = open
+          mobileMenuSummary.setAttribute('aria-expanded', String(open))
+        }
 
         mobileMenuSummary.addEventListener('click', (event) => {
-          if (!mobileMenu.open) return
-
           event.preventDefault()
-          if (reduceMotion.matches) {
-            mobileMenu.open = false
+          if (isClosing) return
+
+          if (!mobileMenu.open) {
+            setMenuOpen(true)
+            mobileMenu.classList.remove('is-closing')
+            menuAnimation?.cancel()
+            if (!reduceMotion.matches) {
+              menuAnimation = mobileMenuNav.animate(
+                [
+                  { opacity: 0, clipPath: 'inset(0 0 100%)', transform: 'translateY(-0.4rem)' },
+                  { opacity: 1, clipPath: 'inset(0)', transform: 'translateY(0)' },
+                ],
+                { duration: 620, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'both' }
+              )
+            }
             return
           }
 
+          if (reduceMotion.matches) {
+            setMenuOpen(false)
+            return
+          }
+
+          isClosing = true
           mobileMenu.classList.add('is-closing')
-          menuAnimation?.cancel()
           const current = window.getComputedStyle(mobileMenuNav)
+          menuAnimation?.cancel()
           menuAnimation = mobileMenuNav.animate(
             [
               {
@@ -191,13 +197,18 @@ const languageHref = (code: string) => {
               },
               { opacity: 0, clipPath: 'inset(0 0 100%)', transform: 'translateY(-0.3rem)' },
             ],
-            { duration: 300, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' }
+            { duration: 520, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' }
           )
           menuAnimation.onfinish = () => {
-            mobileMenu.open = false
+            setMenuOpen(false)
             mobileMenu.classList.remove('is-closing')
+            isClosing = false
             menuAnimation.cancel()
           }
+        })
+
+        mobileMenu.addEventListener('toggle', () => {
+          mobileMenuSummary.setAttribute('aria-expanded', String(mobileMenu.open))
         })
       }
     </script>
