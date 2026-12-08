@@ -13,7 +13,7 @@ const mail = content.find((text) => text.Href?.startsWith('mailto:'))
 const email = mail?.PlainText || 'call.me@daisuke-is.me'
 const emailHref = mail?.Href || `mailto:${email}`
 const sourceText = content.map((text) => text.PlainText).join(' ')
-const phone = sourceText.match(/(?:\\+?\\d[\\d -]{7,}\\d)/)?.[0]?.replace(/[ -]/g, '') || '09019385389'
+const phone = sourceText.match(/(?:\+?\d[\d -]{7,}\d)/)?.[0]?.replace(/[ -]/g, '') || '09019385389'
 const labels = {
   ja: { title, intro: 'お問い合わせは、メールまたはお電話でご連絡ください。', email: 'メール', phone: '電話', social: 'ソーシャルメディア' },
   en: { title: 'Contact', intro: 'For inquiries, please contact me by email or phone.', email: 'Email', phone: 'Phone', social: 'Social media' },
