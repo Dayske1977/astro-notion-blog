@@ -18,6 +18,8 @@ export interface Post {
   Rank: number
   Material?: string
   Dimensions?: string
+  Titles?: Partial<Record<'en' | 'zh-Hant' | 'zh-Hans', string>>
+  Materials?: Partial<Record<'en' | 'zh-Hant' | 'zh-Hans', string>>
 }
 
 export interface Block {
