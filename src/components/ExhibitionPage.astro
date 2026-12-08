@@ -9,14 +9,22 @@ interface Props {
 }
 
 const { title, blocks, locale = 'ja' } = Astro.props
-const toggleText = (block: Block) => block.Toggle?.RichTexts.map((text) => text.PlainText).join('') ?? ''
+const normalizeToggleText = (text: string) => text.normalize('NFKC').toLocaleLowerCase()
+const toggleText = (block: Block) =>
+  (block.Toggle?.RichTexts ?? block.Heading2?.RichTexts ?? [])
+    .map((text) => text.PlainText || text.Text?.Content || '')
+    .join('')
+const isToggleBlock = (block: Block) =>
+  block.Type === 'toggle' || (block.Type === 'heading_2' && block.Heading2?.IsToggleable)
+const toggleChildren = (block: Block | undefined) =>
+  block?.Toggle?.Children ?? block?.Heading2?.Children ?? []
 const columns = blocks.find((block) => block.ColumnList)?.ColumnList?.Columns ?? []
 const japanese = columns[0]?.Children ?? []
 const english = columns[1]?.Children ?? []
-const englishMore = blocks.find((block) => block.Type === 'toggle' && toggleText(block).includes('additional exhibitions'))
+const englishMore = blocks.find((block) => isToggleBlock(block) && normalizeToggleText(toggleText(block)).includes('additional exhibitions'))
 const chinese = locale === 'zh-Hant'
-  ? blocks.find((block) => block.Type === 'toggle' && toggleText(block).includes('繁體中文'))
-  : blocks.find((block) => block.Type === 'toggle' && toggleText(block).includes('简体中文'))
+  ? blocks.find((block) => isToggleBlock(block) && normalizeToggleText(toggleText(block)).includes('繁體中文'))
+  : blocks.find((block) => isToggleBlock(block) && normalizeToggleText(toggleText(block)).includes('简体中文'))
 const heading = { ja: title, en: 'Exhibition', 'zh-Hant': '展覽', 'zh-Hans': '展览' }[locale]
 const sectionLabel = { en: 'Recent exhibitions', 'zh-Hant': '展覽紀錄', 'zh-Hans': '展览记录' }[locale as 'en' | 'zh-Hant' | 'zh-Hans'] ?? ''
 ---
@@ -29,15 +37,15 @@ const sectionLabel = { en: 'Recent exhibitions', 'zh-Hant': '展覽紀錄', 'zh-
     ) : locale === 'en' ? (
       <>
         <PostBody blocks={english} />
-        {englishMore?.Toggle?.Children && (
+        {englishMore && (
           <section class="recent-exhibitions">
             <h2>{sectionLabel}</h2>
-            <PostBody blocks={englishMore.Toggle.Children} />
+            <PostBody blocks={toggleChildren(englishMore)} />
           </section>
         )}
       </>
-    ) : chinese?.Toggle?.Children ? (
-      <PostBody blocks={chinese.Toggle.Children} />
+    ) : chinese ? (
+      <PostBody blocks={toggleChildren(chinese)} />
     ) : null}
   </div>
 </article>
