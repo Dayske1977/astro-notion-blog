@@ -1,31 +1,38 @@
 ---
 import type { Block } from '../lib/interfaces.ts'
-import PostBody from './PostBody.astro'
 
 interface Props {
   title: string
   blocks: Block[]
+  locale?: 'ja' | 'en' | 'zh-Hant' | 'zh-Hans'
 }
 
-const { title, blocks } = Astro.props
+const { title, blocks, locale = 'ja' } = Astro.props
+const content = blocks.flatMap((block) => block.Paragraph?.RichTexts ?? [])
+const mail = content.find((text) => text.Href?.startsWith('mailto:'))
+const email = mail?.PlainText || 'call.me@daisuke-is.me'
+const emailHref = mail?.Href || `mailto:${email}`
+const sourceText = content.map((text) => text.PlainText).join(' ')
+const phone = sourceText.match(/(?:\\+?\\d[\\d -]{7,}\\d)/)?.[0]?.replace(/[ -]/g, '') || '09019385389'
+const labels = {
+  ja: { title, intro: 'お問い合わせは、メールまたはお電話でご連絡ください。', email: 'メール', phone: '電話', social: 'ソーシャルメディア' },
+  en: { title: 'Contact', intro: 'For inquiries, please contact me by email or phone.', email: 'Email', phone: 'Phone', social: 'Social media' },
+  'zh-Hant': { title: '聯絡', intro: '如有任何詢問，請透過電子郵件或電話聯絡。', email: '電子郵件', phone: '電話', social: '社群媒體' },
+  'zh-Hans': { title: '联系', intro: '如有任何咨询，请通过电子邮件或电话联系。', email: '电子邮件', phone: '电话', social: '社交媒体' },
+}[locale]
 ---
 
 <article class="contact-page">
-  <h1>{title}</h1>
+  <h1>{labels.title}</h1>
   <div class="contact-content">
-    <p class="intro">お問い合わせは、メールまたはお電話でご連絡ください。</p>
+    <p class="intro">{labels.intro}</p>
     <div class="contact-body">
-      <PostBody blocks={blocks} />
+      <div class="contact-row"><span>{labels.email}</span><a href={emailHref}>{email}</a></div>
+      <div class="contact-row"><span>{labels.phone}</span><a href={`tel:${phone}}>{phone}</a></div>
     </div>
-    <nav class="social-links" aria-label="Social media">
-      <a href="https://www.instagram.com/daisuke_funaki/" target="_blank" rel="noreferrer">
-        <span>Instagram</span>
-        <span aria-hidden="true">↗</span>
-      </a>
-      <a href="https://www.facebook.com/funaki.daisuke" target="_blank" rel="noreferrer">
-        <span>Facebook</span>
-        <span aria-hidden="true">↗</span>
-      </a>
+    <nav class="social-links" aria-label={labels.social}>
+      <a href="https://www.instagram.com/daisuke_funaki/" target="_blank" rel="noreferrer"><span>Instagram</span><span aria-hidden="true">↗</span></a>
+      <a href="https://www.facebook.com/funaki.daisuke" target="_blank" rel="noreferrer"><span>Facebook</span><span aria-hidden="true">↗</span></a>
     </nav>
   </div>
 </article>
