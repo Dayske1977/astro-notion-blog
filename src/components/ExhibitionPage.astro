@@ -24,8 +24,16 @@ const { title, blocks } = Astro.props
   }
 
   h1 {
-    margin-block-end: clamp(1.5rem, 4vw, 3rem);
+    padding-bottom: 1.25rem;
+    margin-block-end: clamp(2rem, 5vw, 3.5rem);
+    border-bottom: 1px solid #dedede;
     font-size: clamp(1.5rem, 2.4vw, 1.75rem);
+  }
+
+  @media (max-width: 760px) {
+    h1 {
+      padding-bottom: 1rem;
+    }
   }
 
   .exhibition-body {
