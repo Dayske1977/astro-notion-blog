@@ -91,10 +91,9 @@ const labels = {
           previous.setAttribute('aria-hidden', 'true')
 
           if (!reducedMotion.matches && !document.hidden) {
-            await next.animate([{ opacity: 0 }, { opacity: 1 }], {
-              duration: 1600,
-              easing: 'ease-in-out',
-            }).finished
+            await new Promise<void>((resolve) => {
+              next.addEventListener('animationend', () => resolve(), { once: true })
+            })
           }
 
           previous.classList.remove('current')
@@ -154,6 +153,12 @@ const labels = {
 
   figure.incoming {
     z-index: 1;
+    animation: slide-fade-in 1600ms ease-in-out both;
+  }
+
+  @keyframes slide-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 
   img {
