@@ -93,6 +93,29 @@ const { posts, currentPage, numberOfPages } = Astro.props
     row-gap: 0.5rem;
   }
 
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .works-grid a {
+        animation: work-reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 30%;
+      }
+
+      @keyframes work-reveal {
+        from {
+          opacity: 0;
+          transform: translateY(1rem);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    }
+  }
+
   @media (max-width: 960px) {
     .works-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
