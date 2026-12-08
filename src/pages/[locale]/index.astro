@@ -1,16 +1,16 @@
 ---
-import { getPostsByTag } from '../lib/notion/client.ts'
-import { getPostLink, getTagLink, getWorkImageSrc } from '../lib/blog-helpers.ts'
-import WorkSequence from '../components/WorkSequence.astro'
-import FeaturedWorks from '../components/FeaturedWorks.astro'
-import Layout from '../layouts/Layout.astro'
+import { getPostsByTag } from '../../lib/notion/client.ts'
+import { getPostLink, getTagLink, getWorkImageSrc } from '../../lib/blog-helpers.ts'
+import WorkSequence from '../../components/WorkSequence.astro'
+import FeaturedWorks from '../../components/FeaturedWorks.astro'
+import Layout from '../../layouts/Layout.astro'
 
 const locale = Astro.params.locale === 'zh-hant' ? 'zh-Hant' : Astro.params.locale === 'zh-hans' ? 'zh-Hans' : 'en'
 const works = await getPostsByTag('Works', Infinity)
 
 const photographs = works.flatMap((work) => {
   const src = getWorkImageSrc(work.FeaturedImage)
-  return src ? [{ title: work.Title, src, href: getPostLink(work.Slug, locale), rank: work.Rank }] : []
+  return src ? [{ title: work.Titles?.[locale] || work.Title, src, href: getPostLink(work.Slug, locale), rank: work.Rank }] : []
 })
 
 const slideSources = new Set<string>()
