@@ -54,6 +54,13 @@ const labels = {
     if (!controls || !toggle) continue
 
     const slides = Array.from(gallery.querySelectorAll<HTMLElement>('[data-slide]'))
+    for (const slide of slides.slice(1)) {
+      const image = slide.querySelector<HTMLImageElement>('img')
+      if (image) {
+        image.loading = 'eager'
+        image.decoding = 'async'
+      }
+    }
     let current = 0
     let playing = true
     let changing = false
@@ -78,22 +85,13 @@ const labels = {
           const image = next.querySelector('img')
           if (!image) continue
 
-          image.loading = 'eager'
-          try {
-            await image.decode()
-          } catch {
-            if (!image.naturalWidth) continue
-          }
-
           const previous = slides[current]
           next.classList.add('incoming')
           next.removeAttribute('aria-hidden')
           previous.setAttribute('aria-hidden', 'true')
 
           if (!reducedMotion.matches && !document.hidden) {
-            await new Promise<void>((resolve) => {
-              next.addEventListener('animationend', () => resolve(), { once: true })
-            })
+            await new Promise((resolve) => window.setTimeout(resolve, 1600))
           }
 
           previous.classList.remove('current')
