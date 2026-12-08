@@ -400,7 +400,9 @@ const languageHref = (code: string) => {
       width: 1.2rem;
       height: 1px;
       background: currentColor;
-      transition: background-color 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition:
+        opacity 280ms ease 80ms,
+        transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms;
     }
 
     .menu-icon::before,
@@ -409,7 +411,10 @@ const languageHref = (code: string) => {
       inset: 0;
       content: '';
       border-top: 1px solid currentColor;
-      transition: transform 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      transform-origin: center;
+      transition:
+        transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 260ms ease;
     }
 
     .menu-icon::before {
@@ -418,30 +423,41 @@ const languageHref = (code: string) => {
 
     .menu-icon::after {
       transform: translateY(0.35rem);
+      transition-delay: 90ms;
     }
 
     .mobile-menu[open] .menu-icon {
-      background: transparent;
+      opacity: 0;
+      transform: scale(0.25) rotate(180deg);
+      transition-delay: 180ms;
     }
 
     .mobile-menu[open] .menu-icon::before {
-      transform: rotate(45deg);
+      opacity: 1;
+      transform: rotate(45deg) scaleX(0.88);
+      transition-delay: 0ms;
     }
 
     .mobile-menu[open] .menu-icon::after {
-      transform: rotate(-45deg);
+      opacity: 1;
+      transform: rotate(-45deg) scaleX(0.88);
+      transition-delay: 90ms;
     }
 
     .mobile-menu.is-closing .menu-icon {
-      background: currentColor;
+      opacity: 1;
+      transform: scale(1) rotate(0);
+      transition-delay: 80ms;
     }
 
     .mobile-menu.is-closing .menu-icon::before {
       transform: translateY(-0.35rem);
+      transition-delay: 170ms;
     }
 
     .mobile-menu.is-closing .menu-icon::after {
       transform: translateY(0.35rem);
+      transition-delay: 80ms;
     }
 
     .mobile-menu summary {
