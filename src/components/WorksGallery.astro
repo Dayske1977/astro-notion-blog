@@ -33,6 +33,29 @@ const { posts, currentPage, numberOfPages } = Astro.props
       <Pagination tag="Works" currentPage={currentPage} numberOfPages={numberOfPages} />
     </nav>
   )}
+  <script is:inline>
+    const worksGrid = document.querySelector('.works-grid')
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (worksGrid && 'IntersectionObserver' in window && !reduceMotion) {
+      const cards = [...worksGrid.querySelectorAll('a')]
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove('reveal-pending')
+            observer.unobserve(entry.target)
+          }
+        }
+      }, { threshold: 0.12 })
+
+      for (const card of cards) {
+        if (card.getBoundingClientRect().top >= window.innerHeight) {
+          card.classList.add('reveal-pending')
+          observer.observe(card)
+        }
+      }
+    }
+  </script>
 </section>
 
 <style>
@@ -95,24 +118,23 @@ const { posts, currentPage, numberOfPages } = Astro.props
 
 
   @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .works-grid a {
-        animation: work-reveal linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 30%;
-      }
+    .works-grid a {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 600ms ease-out, transform 600ms ease-out;
+    }
 
-      @keyframes work-reveal {
-        from {
-          opacity: 0;
-          transform: translateY(1rem);
-        }
+    .works-grid a.reveal-pending {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
 
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
+  @media (prefers-reduced-motion: reduce) {
+    .works-grid a {
+      opacity: 1;
+      transform: none;
+      transition: none;
     }
   }
 
