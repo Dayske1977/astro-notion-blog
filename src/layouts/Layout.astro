@@ -236,11 +236,6 @@ const languageHref = (code: string) => {
               </a>
             ))}
           </nav>
-          <nav class="language-switch" aria-label="Language">
-            {languageOptions.map(({ code, label }) => (
-              <a href={languageHref(code)} lang={code} aria-current={locale === code ? 'page' : undefined}>{label}</a>
-            ))}
-          </nav>
           <div class="mobile-controls">
             <details class="mobile-language">
               <summary aria-label={languageToggleLabel}>
@@ -336,7 +331,6 @@ const languageHref = (code: string) => {
   }
 
   .desktop-nav,
-  .language-switch,
   .site-footer nav {
     display: flex;
     flex-wrap: wrap;
@@ -352,9 +346,6 @@ const languageHref = (code: string) => {
     font-size: 0.875rem;
   }
 
-  .language-switch a { white-space: nowrap; }
-  .language-switch a[aria-current="page"] { color: #222; text-decoration: underline; text-underline-offset: 0.3em; }
-
   .site-header nav a[aria-current="page"],
   .site-header a:hover,
   .site-footer a:hover {
@@ -369,10 +360,65 @@ const languageHref = (code: string) => {
     outline-offset: 3px;
   }
 
-  .mobile-menu,
+  .mobile-menu { display: none; }
+
   .mobile-controls {
-    display: none;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
   }
+
+  .mobile-language { position: relative; }
+
+  .mobile-language summary,
+  .mobile-menu summary {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    list-style: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-language summary::-webkit-details-marker,
+  .mobile-menu summary::-webkit-details-marker { display: none; }
+
+  .language-globe {
+    width: 1.3rem;
+    height: 1.3rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.35;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .language-mark {
+    position: absolute;
+    inset: auto 0.48rem 0.42rem auto;
+    padding: 0 0.08rem;
+    background: var(--bg);
+    color: currentColor;
+    font-size: 0.58rem;
+    font-weight: 650;
+    line-height: 1;
+  }
+
+  .mobile-language nav {
+    position: absolute;
+    z-index: 12;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    display: grid;
+    min-width: 9rem;
+    padding: 0.35rem;
+    background: var(--bg);
+    border: 1px solid #e9e9e9;
+    box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 8%);
+  }
+
+  .mobile-language nav a { min-height: 2.5rem; padding-inline: 0.65rem; }
 
   .page-content {
     flex: 1;
@@ -396,79 +442,11 @@ const languageHref = (code: string) => {
       min-height: 3.5rem;
     }
 
-    .desktop-nav,
-    .header-inner > .language-switch {
+    .desktop-nav {
       display: none;
     }
 
-    .mobile-controls {
-      display: flex;
-      align-items: center;
-      gap: 0.25rem;
-    }
-
-    .mobile-language {
-      position: relative;
-    }
-
-    .mobile-language summary,
-    .mobile-menu summary {
-      display: grid;
-      width: 2.75rem;
-      height: 2.75rem;
-      place-items: center;
-      list-style: none;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .mobile-language summary::-webkit-details-marker,
-    .mobile-menu summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .language-globe {
-      width: 1.3rem;
-      height: 1.3rem;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.35;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .language-mark {
-      position: absolute;
-      inset: auto 0.48rem 0.42rem auto;
-      padding: 0 0.08rem;
-      background: var(--bg);
-      color: currentColor;
-      font-size: 0.58rem;
-      font-weight: 650;
-      line-height: 1;
-    }
-
-    .mobile-language nav {
-      position: absolute;
-      z-index: 12;
-      top: calc(100% + 0.25rem);
-      right: 0;
-      display: grid;
-      min-width: 9rem;
-      padding: 0.35rem;
-      background: var(--bg);
-      border: 1px solid #e9e9e9;
-      box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 8%);
-    }
-
-    .mobile-language nav a {
-      min-height: 2.5rem;
-      padding-inline: 0.65rem;
-    }
-
-    .mobile-menu {
-      display: block;
-    }
+    .mobile-menu { display: block; }
 
     .menu-icon {
       display: block;
