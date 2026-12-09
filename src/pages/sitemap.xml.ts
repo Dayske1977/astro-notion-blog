@@ -30,9 +30,9 @@ export async function GET({ site }: APIContext) {
   const urls = new Set<string>()
   const add = (path: string) => urls.add(new URL(path, site).toString())
 
+  add(getNavLink('/posts'))
   for (const locale of locales) {
     add(getNavLink('/', locale))
-    add(getNavLink('/posts', locale))
     for (const post of posts) {
       add(getPostLink(post.Slug, locale))
     }
