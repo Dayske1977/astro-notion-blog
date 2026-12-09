@@ -8,7 +8,7 @@ export function GET({ site }: APIContext) {
     throw new Error('Astro site URL is required to generate robots.txt.')
   }
 
-  const isProduction = site.hostname === 'funakidaisuke.work'
+  const isProduction = process.env.CF_PAGES_BRANCH === 'main'
   const sitemapUrl = new URL(getStaticFilePath('/sitemap.xml'), site).toString()
   const body = isProduction
     ? `User-agent: *\nAllow: /\nSitemap: ${sitemapUrl}\n`
